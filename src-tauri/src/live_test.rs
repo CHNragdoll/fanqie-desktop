@@ -121,3 +121,24 @@ fn live_阅读历史() {
     });
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// #18：匿名设备约 4 分钟没请求播放地址就永久拿不到地址，长章节听完接下一章必然撞上。
+/// 要等 250 秒：cargo test --lib live_听书长章节 -- --ignored --nocapture
+#[test]
+#[ignore]
+fn live_听书长章节() {
+    let dir = std::env::temp_dir().join(format!("fanqie-live-audio-{}", std::process::id()));
+    util::init_root(dir.clone());
+    tauri::async_runtime::block_on(async {
+        let api = Arc::new(AppApi::new());
+        let r = api.search_books("三体").await.expect("搜索");
+        let book_id = str_of(&r["books"][0]["id"]);
+        let chs = webapi::get_chapters(&book_id).await;
+        let tones = api.audio_tones(&book_id).await.expect("音色");
+        let tone = tones.as_array().unwrap().iter().find(|t| t["kind"] == "tts").map(|t| str_of(&t["key"])).expect("AI 音色");
+        api.audio_play_info(&str_of(&chs[3]["id"]), &tone).await.expect("第一章播放地址");
+        tokio::time::sleep(std::time::Duration::from_secs(250)).await;
+        api.audio_play_info(&str_of(&chs[4]["id"]), &tone).await.expect("4 分钟后下一章播放地址");
+    });
+    let _ = std::fs::remove_dir_all(dir);
+}

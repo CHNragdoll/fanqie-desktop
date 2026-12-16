@@ -42,6 +42,7 @@ const TIMEOUT: u64 = 30;
 const INTERVAL: Duration = Duration::from_secs(1);
 const BATCH_SIZE: usize = 30;
 const MAX_DEVICES: u32 = 3;
+const EMPTY_AUDIO: &str = "听书接口返回空响应";
 
 // ------------------------------------------------------------------ 设备
 #[derive(Clone, Serialize, Deserialize, Default)]
@@ -90,6 +91,9 @@ struct Ready {
 pub struct AppApi {
     state: Mutex<State>,
     last_request: StdMutex<Option<Instant>>,
+    /// 听书专用的匿名设备，只放内存：匿名设备注册几分钟后播放地址接口就永久返回空包，
+    /// 和正文设备分开，过期时换新的不影响正文密钥
+    audio_device: Mutex<Option<Device>>,
 }
 
 fn cache_path() -> std::path::PathBuf {
@@ -397,7 +401,7 @@ async fn v2_send(
 // ------------------------------------------------------------------ 客户端
 impl AppApi {
     pub fn new() -> Self {
-        AppApi { state: Mutex::new(State::default()), last_request: StdMutex::new(None) }
+        AppApi { state: Mutex::new(State::default()), last_request: StdMutex::new(None), audio_device: Mutex::new(None) }
     }
 
     // ----- 缓存
@@ -436,6 +440,12 @@ impl AppApi {
 
     // ----- 注册
     async fn register_device(st: &mut State) -> R<Device> {
+        let d = Self::new_device().await?;
+        st.devices_made += 1;
+        Ok(d)
+    }
+
+    async fn new_device() -> R<Device> {
         let (cdid, openudid, req_id) = (uuid(), rand_hex(16), uuid());
         let body = build_register_body(&cdid, &openudid, &req_id);
         let plain = serde_json::to_vec(&body).map_err(|e| e.to_string())?;
@@ -459,7 +469,6 @@ impl AppApi {
         if !truthy(&payload["device_id_str"]) || !truthy(&payload["install_id_str"]) {
             return Err("匿名设备注册失败：响应缺少 device_id / install_id".into());
         }
-        st.devices_made += 1;
         Ok(Device {
             device_id: str_of(&payload["device_id_str"]),
             install_id: str_of(&payload["install_id_str"]),
@@ -914,9 +923,18 @@ impl AppApi {
     }
 
     // ----- 听书：番茄服务端合成的 AI 朗读，只需匿名设备签名
+    /// 听书设备；fresh 时丢掉旧的重新注册
+    async fn audio_device(&self, fresh: bool) -> R<Device> {
+        let mut d = self.audio_device.lock().await;
+        if fresh || d.is_none() {
+            *d = Some(Self::new_device().await?);
+        }
+        Ok(d.clone().unwrap())
+    }
+
     async fn audio_call(&self, path: &str, extra: &[(&str, String)]) -> R<Value> {
-        let rd = self.ready().await?;
-        let url = format!("{APP_BASE}{path}?{}", build_query(&rd.device, extra));
+        let device = self.audio_device(false).await?;
+        let url = format!("{APP_BASE}{path}?{}", build_query(&device, extra));
         let res = self.signed_get(&url, 15).await?;
         // 有声书和章节 id 是超过 2^53 的裸数字，先转成字符串再解析，免得前端丢精度。
         // 只认未转义的 "key": 形式，嵌在字符串里的 JSON（\"key\":）不动
@@ -924,7 +942,7 @@ impl AppApi {
         let big = BIG.get_or_init(|| Regex::new(r#""(\w+)":(\d{16,})([,}\]])"#).unwrap());
         let text = big.replace_all(&String::from_utf8_lossy(&res.body), r#""$1":"$2"$3"#).into_owned();
         if text.trim().is_empty() {
-            return Err("听书接口返回空响应".into());
+            return Err(EMPTY_AUDIO.into());
         }
         let payload: Value = serde_json::from_str(&text).map_err(|e| format!("听书接口响应无效：{e}"))?;
         let code = num(&payload["code"]);
@@ -972,13 +990,18 @@ impl AppApi {
     }
 
     /// 一章的音频地址（mp3，24 小时有效）
+    /// 匿名设备注册约 4 分钟后播放地址接口就一直返回 200 空包，中途请求也续不了多久
+    /// （实测 0、180 秒请求过，360 秒仍为空；时间轴、音色接口不受影响），换一台新设备重试
     pub async fn audio_play_info(&self, item_id: &str, tone_id: &str) -> R<Value> {
-        let payload = self
-            .audio_call(
-                "/reader/audio/playinfo/",
-                &[("item_ids", item_id.to_string()), ("tone_id", tone_id.to_string()), ("pv_player", "-1".into())],
-            )
-            .await?;
+        let extra = [("item_ids", item_id.to_string()), ("tone_id", tone_id.to_string()), ("pv_player", "-1".into())];
+        let payload = match self.audio_call("/reader/audio/playinfo/", &extra).await {
+            Err(e) if e == EMPTY_AUDIO => {
+                crate::applog!("听书设备的播放地址资格已过期，换新设备重试");
+                self.audio_device(true).await?;
+                self.audio_call("/reader/audio/playinfo/", &extra).await?
+            }
+            r => r?,
+        };
         let info = &payload["data"][0];
         if !truthy(&info["main_url"]) {
             return Err("这一章暂时没有音频".into());
