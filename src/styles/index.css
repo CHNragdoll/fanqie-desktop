@@ -465,7 +465,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
-  transition: transform 0.25s ease, opacity 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.25s ease, bottom 0.25s ease;
 }
 
 .reader-nav.hidden {
@@ -500,8 +500,8 @@ body {
   color: var(--accent);
 }
 
-/* 听书条占住底部，翻章栏让到它上面 */
-.reader-container.listening .reader-nav {
+/* 听书条占住底部，翻章栏让到它上面；听书条收起后回到原位 */
+.reader-container.listening:has(.audio-bar:not(.hidden)) .reader-nav {
   bottom: 76px;
 }
 
@@ -524,6 +524,14 @@ body {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+/* 播放中静止一会儿就滑下去；是固定定位的浮层，收起展开都不动正文排版 */
+.audio-bar.hidden {
+  transform: translate(-50%, calc(100% + 24px));
+  opacity: 0;
+  pointer-events: none;
 }
 
 .audio-btn {
