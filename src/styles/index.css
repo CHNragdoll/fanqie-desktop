@@ -505,7 +505,8 @@ body {
   bottom: 76px;
 }
 
-.reader-container.listening .reader-text {
+/* 只给滚动模式的正文末尾让位；翻页正文是固定高度的分栏，加内边距会压缩每页可排的行数、触发重新分页 */
+.reader-container.listening .reader-body .reader-text {
   padding-bottom: 180px;
 }
 
