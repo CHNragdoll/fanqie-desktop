@@ -11,6 +11,10 @@ const TITLE_PARA = 10000;
 const RATES = [0.75, 1, 1.25, 1.5, 2, 2.5, 3];
 const TONE_KEY = 'fq-audio-tone';
 const RATE_KEY = 'fq-audio-rate';
+/** 播放中鼠标静止多久后收起听书条 */
+const HIDE_DELAY = 3000;
+/** 收起后鼠标移到窗口底部这么高的区域内就叫出来，和阅读页工具栏一致 */
+const REVEAL_ZONE = 72;
 
 const loadStr = (key: string) => {
   try { return localStorage.getItem(key) || ''; } catch { return ''; }
@@ -48,6 +52,11 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState({ cur: 0, total: NaN });
   const [error, setError] = useState('');
+  // 自动收起：只在播放中、鼠标不在条上、没开下拉框时生效；暂停或出错一直显示
+  const [hidden, setHidden] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const autoHide = playing && !error && !hover && !menuOpen;
 
   const pointsRef = useRef<AudioTimepoint[]>([]);
   // 当前高亮的段落，以及正在读的章和段
@@ -266,6 +275,31 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
     }
   }, [chapter, bookTitle]);
 
+  useEffect(() => {
+    setHidden(false);
+    if (!autoHide) return;
+    let shown = true;
+    let timer = 0;
+    const show = () => {
+      if (!shown) setHidden(false);
+      shown = true;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { shown = false; setHidden(true); }, HIDE_DELAY);
+    };
+    // 显示着鼠标一动就重新计时；收起后只在移到底部时叫出来，读正文时晃鼠标不打扰
+    const onMove = (e: MouseEvent) => {
+      if (shown || e.clientY > window.innerHeight - REVEAL_ZONE) show();
+    };
+    show();
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('pointerdown', show, true);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('pointerdown', show, true);
+    };
+  }, [autoHide]);
+
   const changeTone = (key: string) => {
     setToneKey(key);
     keep(TONE_KEY, key);
@@ -292,7 +326,11 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   const idx = chapters.findIndex((c) => c.id === chapterId);
 
   return (
-    <div className="audio-bar">
+    <div
+      className={`audio-bar${hidden ? ' hidden' : ''}`}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
       <button className="audio-btn" title="上一章" disabled={idx <= 0} onClick={() => step(-1)}>
         <StepBackwardFilled />
       </button>
@@ -316,6 +354,7 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
           popupMatchSelectWidth={false}
           value={toneKey}
           onChange={changeTone}
+          onOpenChange={setMenuOpen}
           options={toneGroups}
           optionRender={(o) => (
             <div className="audio-tone-option">
@@ -332,6 +371,7 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
         popupMatchSelectWidth={false}
         value={rate}
         onChange={changeRate}
+        onOpenChange={setMenuOpen}
         options={RATES.map((r) => ({ value: r, label: `${r}x` }))}
       />
       <button className="audio-btn" title="关闭听书" onClick={onClose}>
