@@ -2,12 +2,9 @@
 
 ### 问题修复
 
-- **听书听完一章后报「听书接口返回空响应」**：匿名设备注册几分钟后就拿不到播放地址，长章节听完自动接下一章时必然失败，只能重开应用。现在听书单独使用一台设备，过期后会自动换新设备重试，可以一直连续听下去（[aea8d82](https://github.com/MoYiC6/fanqie-desktop/commit/aea8d82)）
-- **翻页模式开启听书后重新分页**：开启听书时，翻页模式的每页会少排几行、底部留白、总页数变多。现在只有滚动模式会给听书条让出底部空间（[debef8a](https://github.com/MoYiC6/fanqie-desktop/commit/debef8a)）
-
-### 体验优化
-
-- **听书条自动隐藏**：播放中鼠标静止 3 秒后，听书条会自动滑出；鼠标移到窗口底部、点击或悬停时再显示。暂停、出错或打开下拉框时不会收起（[ddd08ac](https://github.com/MoYiC6/fanqie-desktop/commit/ddd08ac)）
+- **翻页模式听书换章后阅读页不跟着走**：听完一章自动接下一章（或手动切章）时，如果下一章已经预加载，阅读页会停在原来的章节。现在跟着听的时候阅读页会同步翻到正在听的章节；如果你翻去了别的章重读，则不会被拉回来（[80ed658](https://github.com/MoYiC6/fanqie-desktop/commit/80ed658)、[7227e52](https://github.com/MoYiC6/fanqie-desktop/commit/7227e52)）
+- **段评回复反复展开出现重复**：收起回复后再次展开，会把已经显示的回复再追加一遍。现在再次展开直接显示已加载的回复，翻页加载时也会去掉重复项（[80ed658](https://github.com/MoYiC6/fanqie-desktop/commit/80ed658)）
+- **评论里的「作者」标记标错人**：以前所有平台签约作家发的评论都会标「作者」。现在只给这本书的作者标「作者」；「作家 Lv.x」这类身份称号不再重复显示，VIP 和 SVIP 标记也不会同时出现（[80ed658](https://github.com/MoYiC6/fanqie-desktop/commit/80ed658)、[abbd546](https://github.com/MoYiC6/fanqie-desktop/commit/abbd546)）
 
 > 1.2.1 及以后的版本会在应用内自动更新到这一版；1.2.0 及更早版本需要手动下载安装一次。
 
