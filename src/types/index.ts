@@ -184,7 +184,12 @@ export interface ParaComment {
   time: number;
   userName: string;
   avatar: string;
+  /** 上游 user_tag.is_author；平台作家也会为真，不等于当前书作者 */
   isAuthor: boolean;
+  isBookAuthor?: boolean;
+  isPlatformWriter?: boolean;
+  bookId?: string;
+  creatorId?: string;
   isVip: boolean;
   titles: string[];
   diggCount: number;

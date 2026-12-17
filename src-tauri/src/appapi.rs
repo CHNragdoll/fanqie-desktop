@@ -317,6 +317,53 @@ fn comment_images(content: &Value) -> Value {
     Value::Array(items)
 }
 
+fn normalize_writer_title(value: &str) -> String {
+    let mut out = String::new();
+    for ch in value.chars() {
+        let mapped = match ch {
+            'Ａ'..='Ｚ' => char::from_u32(ch as u32 - 'Ａ' as u32 + 'a' as u32).unwrap_or(ch),
+            'ａ'..='ｚ' => char::from_u32(ch as u32 - 'ａ' as u32 + 'a' as u32).unwrap_or(ch),
+            '０'..='９' => char::from_u32(ch as u32 - '０' as u32 + '0' as u32).unwrap_or(ch),
+            '．' => '.',
+            _ => ch,
+        };
+        for lower in mapped.to_lowercase() {
+            if !lower.is_whitespace() {
+                out.push(lower);
+            }
+        }
+    }
+    out
+}
+
+fn comment_has_writer_title(tag: &Value) -> bool {
+    let Some(titles) = tag["user_title_info"].as_array() else {
+        return false;
+    };
+    titles.iter().any(|title| {
+        if truthy(&title["is_author_title"]) {
+            return true;
+        }
+        let zh = normalize_writer_title(&str_of(&title["zh_title"]));
+        let en = str_of(&title["en_title"]).trim().to_lowercase();
+        if matches!(zh.as_str(), "作家" | "作者" | "author") || en == "author" {
+            return true;
+        }
+        if zh.starts_with("作家lv") || zh.starts_with("作者lv") {
+            return true;
+        }
+        let parsed = match &title["intro"] {
+            Value::String(text) => serde_json::from_str::<Value>(text).ok(),
+            _ => None,
+        };
+        let intro = parsed.as_ref().unwrap_or(&title["intro"]);
+        intro["title_id"]
+            .as_str()
+            .map(|id| id.eq_ignore_ascii_case("author"))
+            .unwrap_or(false)
+    })
+}
+
 // 回复里的 comment_id 是它所属的一级评论，自己的 id 在 reply_id
 fn flatten_comment(c: &Value, is_reply: bool) -> Value {
     let cm = if truthy(&c["common"]) { &c["common"] } else { &c["Common"] };
@@ -332,10 +379,16 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         .map(|a| a.iter().map(|t| &t["zh_title"]).filter(|t| truthy(t)).cloned().collect())
         .unwrap_or_default();
     let service_id = num(&cm["service_id"]);
-    json!({
+    let user_id = str_of(util::or(&[&user["user_id"], &base["user_id"], &Value::Null]));
+    let mut creator_id = str_of(&c["expand"]["creator_id"]).trim().to_string();
+    if creator_id == "0" {
+        creator_id.clear();
+    }
+    let book_id = str_of(&c["expand"]["book_id"]).trim().to_string();
+    let mut out = json!({
         "id": str_of(own_id),
         "isReply": is_reply,
-        "userId": str_of(util::or(&[&user["user_id"], &base["user_id"], &Value::Null])),
+        "userId": user_id.clone(),
         "serviceId": num_json(if service_id == 0.0 { 1.0 } else { service_id }),
         "liked": truthy(&c["user_action"]["user_digg"]),
         "text": if truthy(&cm["content"]["text"]) { cm["content"]["text"].clone() } else { json!("") },
@@ -345,13 +398,20 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         // 头像多是 http 地址，页面 CSP 只放行 https 图片；这些图床都支持 https
         "avatar": https_(&base["user_avatar"]),
         "isAuthor": truthy(&tag["is_author"]),
+        "isPlatformWriter": comment_has_writer_title(tag),
+        "bookId": book_id,
+        "creatorId": creator_id.clone(),
         "isVip": truthy(&tag["is_vip"]),
         "titles": titles,
         "diggCount": num_json(num(&stat["digg_count"])),
         "replyCount": num_json(num(&stat["reply_count"])),
         "authorLiked": truthy(&c["user_action"]["author"]),
         "replyTo": if truthy(&reply_to["user_name"]) { reply_to["user_name"].clone() } else { json!("") },
-    })
+    });
+    if !creator_id.is_empty() {
+        out["isBookAuthor"] = json!(creator_id == user_id);
+    }
+    out
 }
 
 fn para_business(book_id: &str, para_index: i64, para_text: &str) -> Value {
