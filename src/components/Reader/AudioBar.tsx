@@ -86,8 +86,10 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   const following = () => {
     const root = rootRef.current;
     const el = hlRef.current;
-    if (!root || !el?.isConnected) return true;
+    if (!root || !el) return true;
     const body = bodyOf(root);
+    // 翻页模式只渲染当前章：高亮段不在页面上，要看读者是不是翻去了别的章
+    if (!el.isConnected) return !!body || useReader.getState().currentId === posRef.current.chapterId;
     const view = (body ?? root.querySelector<HTMLElement>('.reader-page-view'))?.getBoundingClientRect();
     if (!view) return true;
     const r = el.getBoundingClientRect();
