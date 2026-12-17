@@ -59,6 +59,7 @@ export default function Reader() {
   const loggedIn = useAccount((s) => !!s.user);
   const openLogin = useAccount((s) => s.openLogin);
   const bookTitle = useBookshelf((s) => s.items.find((i) => i.book.id === bookId)?.book.title) || '';
+  const bookAuthor = useBookshelf((s) => s.items.find((i) => i.book.id === bookId)?.book.author) || '';
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   // 当前位置（章 id:段号），书签按钮据此高亮。字符串相同时 setState 不会重渲染
   const [posKey, setPosKey] = useState('');
@@ -694,8 +695,14 @@ export default function Reader() {
             rootRef={containerRef}
             start={listenFrom}
             onFollow={(id) => {
-              const c = useReader.getState().chapters.find((x) => x.id === id);
-              if (c) jump(c);
+              const { chapters: list, segments: segs, currentId: cur } = useReader.getState();
+              const c = list.find((x) => x.id === id);
+              if (!c) return;
+              if (segs.some((g) => g.chapter.id === id)) {
+                if (paged && cur !== id) setCurrent(id);
+                return;
+              }
+              jump(c);
             }}
             onRevealEl={paged ? (el) => pagedRef.current?.revealEl(el) : undefined}
             onClose={() => setListenFrom(null)}
@@ -721,6 +728,7 @@ export default function Reader() {
         {bookId && (commentCh || currentId) && (
           <CommentDrawer
             bookId={bookId}
+            bookAuthor={bookAuthor}
             itemId={commentCh || currentId}
             para={commentPara}
             onClose={() => setCommentPara(null)}

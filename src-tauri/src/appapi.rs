@@ -332,10 +332,15 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         .map(|a| a.iter().map(|t| &t["zh_title"]).filter(|t| truthy(t)).cloned().collect())
         .unwrap_or_default();
     let service_id = num(&cm["service_id"]);
-    json!({
+    let user_id = str_of(util::or(&[&user["user_id"], &base["user_id"], &Value::Null]));
+    let mut creator_id = str_of(&c["expand"]["creator_id"]).trim().to_string();
+    if creator_id == "0" {
+        creator_id.clear();
+    }
+    let mut out = json!({
         "id": str_of(own_id),
         "isReply": is_reply,
-        "userId": str_of(util::or(&[&user["user_id"], &base["user_id"], &Value::Null])),
+        "userId": user_id.clone(),
         "serviceId": num_json(if service_id == 0.0 { 1.0 } else { service_id }),
         "liked": truthy(&c["user_action"]["user_digg"]),
         "text": if truthy(&cm["content"]["text"]) { cm["content"]["text"].clone() } else { json!("") },
@@ -351,7 +356,12 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         "replyCount": num_json(num(&stat["reply_count"])),
         "authorLiked": truthy(&c["user_action"]["author"]),
         "replyTo": if truthy(&reply_to["user_name"]) { reply_to["user_name"].clone() } else { json!("") },
-    })
+    });
+    // user_tag.is_author 对所有平台作家都为真；本书作者只认 expand.creator_id，拿不到就不给结论
+    if !creator_id.is_empty() {
+        out["isBookAuthor"] = json!(creator_id == user_id);
+    }
+    out
 }
 
 fn para_business(book_id: &str, para_index: i64, para_text: &str) -> Value {
@@ -1090,5 +1100,28 @@ impl AppApi {
         let mut info = self.audio_play_info(&audio_id, "0").await?;
         info["points"] = Value::Array(points);
         Ok(info)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn comment(user_id: &str, creator_id: Value) -> Value {
+        json!({
+            "comment_id": "c1",
+            "common": { "user_info": { "user_id": user_id, "user_tag": { "is_author": true } } },
+            "expand": { "creator_id": creator_id },
+        })
+    }
+
+    #[test]
+    fn 本书作者只按creator_id判定() {
+        assert_eq!(flatten_comment(&comment("42", json!("42")), false)["isBookAuthor"], json!(true));
+        // 平台作家 is_author 也为真，但不是这本书的作者
+        assert_eq!(flatten_comment(&comment("7", json!("42")), false)["isBookAuthor"], json!(false));
+        // creator_id 缺失或为 0 时不下结论，交给前端兜底
+        assert!(flatten_comment(&comment("42", json!("0")), false).get("isBookAuthor").is_none());
+        assert!(flatten_comment(&comment("42", Value::Null), false).get("isBookAuthor").is_none());
     }
 }

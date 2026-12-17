@@ -5,9 +5,11 @@ import { LikeFilled, LikeOutlined, UserOutlined } from '@ant-design/icons';
 import type { ParaComment } from '@/types';
 import * as api from '@/services/api';
 import { useAccount } from '@/stores/account';
+import { novelCommentBadges } from './commentBadges';
 
 interface Props {
   bookId: string;
+  bookAuthor?: string;
   itemId: string;
   /** 打开的段落；null 表示关闭 */
   para: { index: number; text: string; count: number } | null;
@@ -24,11 +26,13 @@ interface ReplyTarget {
 
 const Ctx = createContext<{
   bookId: string;
+  bookAuthor: string;
   onReply: (root: ParaComment, target: ParaComment) => void;
   /** [偷笑] 这类表情代码对应的图片 */
   emojis: Record<string, string>;
 }>({
   bookId: '',
+  bookAuthor: '',
   onReply: () => {},
   emojis: {},
 });
@@ -130,8 +134,9 @@ function LikeButton({ c }: { c: ParaComment }) {
 }
 
 function CommentItem({ c, root, children }: { c: ParaComment; root: ParaComment; children?: React.ReactNode }) {
-  const { onReply } = useContext(Ctx);
+  const { bookAuthor, onReply } = useContext(Ctx);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const badges = novelCommentBadges(c, bookAuthor);
   return (
     <div className="cmt-item">
       {c.avatar && !avatarFailed ? (
@@ -142,9 +147,9 @@ function CommentItem({ c, root, children }: { c: ParaComment; root: ParaComment;
       <div className="cmt-main">
         <div className="cmt-user">
           <span className="cmt-name">{c.userName}</span>
-          {c.isAuthor && <span className="cmt-tag author">作者</span>}
-          {c.isVip && <span className="vip-badge">VIP</span>}
-          {c.titles.slice(0, 1).map((t) => <span key={t} className="cmt-tag">{t}</span>)}
+          {badges.author && <span className="cmt-tag author">作者</span>}
+          {badges.vip && <span className="vip-badge">{badges.vip.toUpperCase()}</span>}
+          {badges.title && <span className="cmt-tag">{badges.title}</span>}
         </div>
         <div className="cmt-text">
           {c.replyTo && <span className="cmt-reply-to">回复 {c.replyTo}：</span>}
@@ -180,7 +185,11 @@ function Replies({ comment, mine }: { comment: ParaComment; mine: ParaComment[] 
     setError('');
     try {
       const page = await api.commentReplies(comment.id, cursor);
-      setReplies((prev) => [...prev, ...page.replies]);
+      setReplies((prev) => {
+        const seen = new Set(prev.map((reply) => reply.id));
+        const fresh = page.replies.filter((reply) => !seen.has(reply.id));
+        return fresh.length ? [...prev, ...fresh] : prev;
+      });
       setCursor(page.cursor);
       setHasMore(page.hasMore && page.replies.length > 0);
     } catch (err) {
@@ -188,6 +197,14 @@ function Replies({ comment, mine }: { comment: ParaComment; mine: ParaComment[] 
     } finally {
       setLoading(false);
     }
+  };
+
+  const openReplies = () => {
+    if (replies.length > 0) {
+      setOpen(true);
+      return;
+    }
+    void load();
   };
 
   const mineIds = new Set(mine.map((r) => r.id));
@@ -207,7 +224,7 @@ function Replies({ comment, mine }: { comment: ParaComment; mine: ParaComment[] 
         </div>
       )}
       {!open && comment.replyCount > 0 && (
-        <button className="cmt-link" onClick={load}>查看 {comment.replyCount} 条回复</button>
+        <button className="cmt-link" onClick={openReplies}>查看 {comment.replyCount} 条回复</button>
       )}
       {open && loading && !shown.length && <Spin size="small" />}
     </>
@@ -293,7 +310,7 @@ function Composer({
   );
 }
 
-export default function CommentDrawer({ bookId, itemId, para, onClose, onPosted }: Props) {
+export default function CommentDrawer({ bookId, bookAuthor = '', itemId, para, onClose, onPosted }: Props) {
   const { ready, init } = useAccount();
   const [sort, setSort] = useState(1);
   const [comments, setComments] = useState<ParaComment[]>([]);
@@ -387,7 +404,7 @@ export default function CommentDrawer({ bookId, itemId, para, onClose, onPosted 
         />
       )}
     >
-      <Ctx.Provider value={{ bookId, onReply, emojis }}>
+      <Ctx.Provider value={{ bookId, bookAuthor, onReply, emojis }}>
         {para && <blockquote className="cmt-quote">{para.text}</blockquote>}
         {comments.map((c) => (
           <CommentItem key={c.id} c={c} root={c}>

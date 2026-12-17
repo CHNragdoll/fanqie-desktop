@@ -37,7 +37,7 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   rootRef: RefObject<HTMLDivElement>;
   /** 从哪章第几段（段评同款 idx）开始听 */
   start: { chapterId: string; para: number };
-  /** 读到的章节不在章节流里时，让阅读页跳过去 */
+  /** 读到的章节变化时，让阅读页同步过去 */
   onFollow: (chapterId: string) => void;
   /** 翻页模式的跟读：把这段翻到可见页；滚动模式不传，直接滚容器 */
   onRevealEl?: (el: HTMLElement) => void;
@@ -86,8 +86,10 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   const following = () => {
     const root = rootRef.current;
     const el = hlRef.current;
-    if (!root || !el?.isConnected) return true;
+    if (!root || !el) return true;
     const body = bodyOf(root);
+    // 翻页模式只渲染当前章：高亮段不在页面上，要看读者是不是翻去了别的章
+    if (!el.isConnected) return !!body || useReader.getState().currentId === posRef.current.chapterId;
     const view = (body ?? root.querySelector<HTMLElement>('.reader-page-view'))?.getBoundingClientRect();
     if (!view) return true;
     const r = el.getBoundingClientRect();
@@ -177,9 +179,8 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
     const list = useReader.getState().chapters;
     const next = list[list.findIndex((c) => c.id === posRef.current.chapterId) + delta];
     if (!next) return false;
-    const seg = useReader.getState().segments.some((g) => g.chapter.id === next.id);
-    // 读者跟着听时，章节流里没有下一章就让阅读页跳过去
-    if (!seg && following()) onFollow(next.id);
+    // 读者跟着听时同步阅读页；章节已预加载不等于已经显示
+    if (following()) onFollow(next.id);
     clearHighlight();
     playChapter(next.id, 0, toneKey);
     return true;
