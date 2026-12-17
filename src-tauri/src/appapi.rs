@@ -317,53 +317,6 @@ fn comment_images(content: &Value) -> Value {
     Value::Array(items)
 }
 
-fn normalize_writer_title(value: &str) -> String {
-    let mut out = String::new();
-    for ch in value.chars() {
-        let mapped = match ch {
-            'Ａ'..='Ｚ' => char::from_u32(ch as u32 - 'Ａ' as u32 + 'a' as u32).unwrap_or(ch),
-            'ａ'..='ｚ' => char::from_u32(ch as u32 - 'ａ' as u32 + 'a' as u32).unwrap_or(ch),
-            '０'..='９' => char::from_u32(ch as u32 - '０' as u32 + '0' as u32).unwrap_or(ch),
-            '．' => '.',
-            _ => ch,
-        };
-        for lower in mapped.to_lowercase() {
-            if !lower.is_whitespace() {
-                out.push(lower);
-            }
-        }
-    }
-    out
-}
-
-fn comment_has_writer_title(tag: &Value) -> bool {
-    let Some(titles) = tag["user_title_info"].as_array() else {
-        return false;
-    };
-    titles.iter().any(|title| {
-        if truthy(&title["is_author_title"]) {
-            return true;
-        }
-        let zh = normalize_writer_title(&str_of(&title["zh_title"]));
-        let en = str_of(&title["en_title"]).trim().to_lowercase();
-        if matches!(zh.as_str(), "作家" | "作者" | "author") || en == "author" {
-            return true;
-        }
-        if zh.starts_with("作家lv") || zh.starts_with("作者lv") {
-            return true;
-        }
-        let parsed = match &title["intro"] {
-            Value::String(text) => serde_json::from_str::<Value>(text).ok(),
-            _ => None,
-        };
-        let intro = parsed.as_ref().unwrap_or(&title["intro"]);
-        intro["title_id"]
-            .as_str()
-            .map(|id| id.eq_ignore_ascii_case("author"))
-            .unwrap_or(false)
-    })
-}
-
 // 回复里的 comment_id 是它所属的一级评论，自己的 id 在 reply_id
 fn flatten_comment(c: &Value, is_reply: bool) -> Value {
     let cm = if truthy(&c["common"]) { &c["common"] } else { &c["Common"] };
@@ -384,7 +337,6 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
     if creator_id == "0" {
         creator_id.clear();
     }
-    let book_id = str_of(&c["expand"]["book_id"]).trim().to_string();
     let mut out = json!({
         "id": str_of(own_id),
         "isReply": is_reply,
@@ -398,9 +350,6 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         // 头像多是 http 地址，页面 CSP 只放行 https 图片；这些图床都支持 https
         "avatar": https_(&base["user_avatar"]),
         "isAuthor": truthy(&tag["is_author"]),
-        "isPlatformWriter": comment_has_writer_title(tag),
-        "bookId": book_id,
-        "creatorId": creator_id.clone(),
         "isVip": truthy(&tag["is_vip"]),
         "titles": titles,
         "diggCount": num_json(num(&stat["digg_count"])),
@@ -408,6 +357,7 @@ fn flatten_comment(c: &Value, is_reply: bool) -> Value {
         "authorLiked": truthy(&c["user_action"]["author"]),
         "replyTo": if truthy(&reply_to["user_name"]) { reply_to["user_name"].clone() } else { json!("") },
     });
+    // user_tag.is_author 对所有平台作家都为真；本书作者只认 expand.creator_id，拿不到就不给结论
     if !creator_id.is_empty() {
         out["isBookAuthor"] = json!(creator_id == user_id);
     }
@@ -1150,5 +1100,28 @@ impl AppApi {
         let mut info = self.audio_play_info(&audio_id, "0").await?;
         info["points"] = Value::Array(points);
         Ok(info)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn comment(user_id: &str, creator_id: Value) -> Value {
+        json!({
+            "comment_id": "c1",
+            "common": { "user_info": { "user_id": user_id, "user_tag": { "is_author": true } } },
+            "expand": { "creator_id": creator_id },
+        })
+    }
+
+    #[test]
+    fn 本书作者只按creator_id判定() {
+        assert_eq!(flatten_comment(&comment("42", json!("42")), false)["isBookAuthor"], json!(true));
+        // 平台作家 is_author 也为真，但不是这本书的作者
+        assert_eq!(flatten_comment(&comment("7", json!("42")), false)["isBookAuthor"], json!(false));
+        // creator_id 缺失或为 0 时不下结论，交给前端兜底
+        assert!(flatten_comment(&comment("42", json!("0")), false).get("isBookAuthor").is_none());
+        assert!(flatten_comment(&comment("42", Value::Null), false).get("isBookAuthor").is_none());
     }
 }

@@ -1,20 +1,4 @@
-export interface NovelCommentIdentity {
-  isAuthor?: boolean;
-  isBookAuthor?: boolean;
-  isPlatformWriter?: boolean;
-  bookId?: string;
-  creatorId?: string;
-  userId?: string;
-  userName?: string;
-  isVip?: boolean;
-  vipLevel?: 'vip' | 'svip';
-  titles?: string[];
-}
-
-export interface NovelCommentContext {
-  bookId?: string;
-  bookAuthor?: string;
-}
+import type { ParaComment } from '@/types';
 
 export interface NovelCommentBadges {
   author: boolean;
@@ -28,19 +12,15 @@ const normalizeTitle = (value: string) =>
 const normalizeName = (value: string | undefined) =>
   String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 
+/** 作家/作者身份称号，和作者徽标重复，不再当称号显示 */
 const AUTHOR_TITLE = /^(?:作者|作家)(?:lv\.?[0-9a-z]+)?$/i;
 const VIP_TITLE = /^(svip|vip)(?:会员)?(?:lv\.?[0-9a-z]+)?$/i;
 
-export function isIdentityOrLevelTitle(value: string): boolean {
-  const normalized = normalizeTitle(value);
-  return AUTHOR_TITLE.test(normalized) || VIP_TITLE.test(normalized);
-}
-
 export function novelCommentBadges(
-  comment: NovelCommentIdentity,
-  context: NovelCommentContext = {},
+  comment: Pick<ParaComment, 'isAuthor' | 'isBookAuthor' | 'userName' | 'isVip' | 'titles'>,
+  bookAuthor = '',
 ): NovelCommentBadges {
-  let rawVip: 'vip' | 'svip' | null = null;
+  let vip: 'vip' | 'svip' | null = comment.isVip ? 'vip' : null;
   let title: string | null = null;
   for (const raw of comment.titles || []) {
     const text = String(raw ?? '').trim();
@@ -49,45 +29,16 @@ export function novelCommentBadges(
     if (AUTHOR_TITLE.test(normalized)) continue;
     const vipMatch = normalized.match(VIP_TITLE);
     if (vipMatch) {
-      if (vipMatch[1] === 'svip') rawVip = 'svip';
-      else if (rawVip !== 'svip') rawVip = 'vip';
+      if (vipMatch[1] === 'svip') vip = 'svip';
+      else if (vip !== 'svip') vip = 'vip';
       continue;
     }
     if (title === null) title = text;
   }
 
-  const structuredVip = comment.vipLevel === 'svip'
-    ? 'svip'
-    : comment.vipLevel === 'vip' || comment.isVip
-      ? 'vip'
-      : null;
-  const vip = rawVip === 'svip' || structuredVip === 'svip'
-    ? 'svip'
-    : rawVip === 'vip' || structuredVip === 'vip'
-      ? 'vip'
-      : null;
-  const writerTitle = (comment.titles || []).some((raw) => AUTHOR_TITLE.test(normalizeTitle(String(raw ?? ''))));
-  const platformWriter = comment.isPlatformWriter === true
-    || (comment.isPlatformWriter === undefined && writerTitle);
-  const bookMatches = !context.bookId || !comment.bookId || comment.bookId === context.bookId;
-  const creatorMatch = !!comment.creatorId && comment.creatorId !== '0'
-    && !!comment.userId && comment.creatorId === comment.userId;
-  let author = false;
-  if (comment.isBookAuthor === true) author = true;
-  else if (comment.isBookAuthor === false) author = false;
-  else if (creatorMatch && bookMatches) author = true;
-  else if (
-    comment.isAuthor === true
-    && !platformWriter
-    && bookMatches
-    && !!context.bookAuthor
-    && normalizeName(comment.userName) === normalizeName(context.bookAuthor)
-  ) {
-    author = true;
-  }
-  return {
-    author,
-    vip,
-    title,
-  };
+  // 后端按 creator_id 判定了就以它为准；拿不到 creator_id 时，is_author 且名字和本书作者一致才算
+  const author = comment.isBookAuthor ?? (
+    comment.isAuthor && !!bookAuthor && normalizeName(comment.userName) === normalizeName(bookAuthor)
+  );
+  return { author, vip, title };
 }

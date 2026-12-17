@@ -134,9 +134,9 @@ function LikeButton({ c }: { c: ParaComment }) {
 }
 
 function CommentItem({ c, root, children }: { c: ParaComment; root: ParaComment; children?: React.ReactNode }) {
-  const { bookId, bookAuthor, onReply } = useContext(Ctx);
+  const { bookAuthor, onReply } = useContext(Ctx);
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const badges = novelCommentBadges(c, { bookId, bookAuthor });
+  const badges = novelCommentBadges(c, bookAuthor);
   return (
     <div className="cmt-item">
       {c.avatar && !avatarFailed ? (

@@ -186,10 +186,8 @@ export interface ParaComment {
   avatar: string;
   /** 上游 user_tag.is_author；平台作家也会为真，不等于当前书作者 */
   isAuthor: boolean;
+  /** 按 creator_id 判定的本书作者；上游没给 creator_id 时缺省 */
   isBookAuthor?: boolean;
-  isPlatformWriter?: boolean;
-  bookId?: string;
-  creatorId?: string;
   isVip: boolean;
   titles: string[];
   diggCount: number;
