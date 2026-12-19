@@ -1,310 +1,77 @@
 <div align="center">
 
-<img src="./docs/banner.svg" alt="番茄小说桌面版 fanqie-desktop" width="100%" />
+<img src="./docs/readme/cover.svg" width="100%" alt="番茄小说桌面版（非官方）。第一回：手机一掏全露馅，不如抬头看屏幕。周三下午三点，他在工位上低头看小说。看手机的人，一眼就知道在摸鱼；盯着屏幕的人，永远像在工作。" />
 
-<br />
-<br />
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-mac.svg" width="32%" alt="下载 macOS 版" /></a>
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-win.svg" width="32%" alt="下载 Windows 版" /></a>
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-linux.svg" width="32%" alt="下载 Linux 版" /></a>
 
-<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="https://img.shields.io/github/v/release/MoYiC6/fanqie-desktop?style=for-the-badge&label=%E6%9C%80%E6%96%B0%E7%89%88&color=FF5A3C&labelColor=1B1A18" alt="最新版" /></a>
-<a href="https://github.com/MoYiC6/fanqie-desktop/releases"><img src="https://img.shields.io/github/downloads/MoYiC6/fanqie-desktop/total?style=for-the-badge&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&color=FF8A3D&labelColor=1B1A18" alt="下载量" /></a>
-<a href="https://github.com/MoYiC6/fanqie-desktop/stargazers"><img src="https://img.shields.io/github/stars/MoYiC6/fanqie-desktop?style=for-the-badge&label=Stars&color=FFC24A&labelColor=1B1A18" alt="Stars" /></a>
-<a href="./LICENSE"><img src="https://img.shields.io/github/license/MoYiC6/fanqie-desktop?style=for-the-badge&label=%E8%AE%B8%E5%8F%AF%E8%AF%81&color=3FA34D&labelColor=1B1A18" alt="许可证" /></a>
+<img src="./docs/readme/toc.svg" width="100%" alt="目录：十一回。缘起、动手、瘦身、阅读器、段评、听书、摸鱼、同步、主题与快捷键、架构、下载。" />
 
-<img src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white" alt="Tauri 2" />
-<img src="https://img.shields.io/badge/Rust-2021-DEA584?style=flat-square&logo=rust&logoColor=white" alt="Rust" />
-<img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React 18" />
-<img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-<img src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 6" />
-<img src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-supported-555?style=flat-square" alt="macOS · Windows · Linux" />
+<img src="./docs/readme/origin.svg" width="100%" alt="第二回：网页只给看几章，一怒之下自己写。他点开网页版，读到正起劲，弹出「下载 App，继续阅读」。他盯着那行字看了很久：「行。那我自己写一个。」" />
 
-### 网页版只给看前几章，字体还加密？那就自己造一个桌面端。
+<img src="./docs/readme/size.svg" width="100%" alt="第三回：一百三十八兆整，隔天重写剩五兆。v1.0.0 是 Electron，macOS 安装包 138 MB；第二天的 v1.1.0 换成 Tauri 2，只剩 5 MB，小了 96%。" />
 
-全本明文正文、段评、官方音频听书、双页翻书、离线下载，<br />
-外加一个截图里看不见的摸鱼小窗，和一键清场的老板键。<br />
-**Windows 安装包 3 MB，macOS 5 MB。**
+<img src="./docs/readme/reader.svg" width="100%" alt="第四回：全本明文不设限，连滚带翻皆随心。滚动模式下读到章末直接接上下一章；翻页模式下窗口够宽就双页并排，跨章也能连着翻。" />
 
-[**⬇ 立即下载**](#-下载安装) · [功能](#-功能) · [快捷键](#-快捷键) · [架构](#-架构) · [从源码运行](#-从源码运行) · [常见问题](#-常见问题)
+<img src="./docs/readme/comments.svg" width="100%" alt="第五回：一句正文百条评，看完评论忘了文。每段末尾显示评论数，点开看热门和最新段评，登录后可以点赞、发评、回复。" />
+
+<img src="./docs/readme/listen.svg" width="100%" alt="第六回：主播 AI 轮番念，断了原地接着播。官方音频，真人主播和 AI 音色可选，逐段高亮，一章读完自动接下一章。" />
+
+<img src="./docs/readme/boss.svg" width="100%" alt="第七回：透明小窗截不到，老板一来全消失。周三下午三点，身后响起脚步声。他按下 Alt 和 Q，屏幕上只剩一张季度报表。「在忙？」「在忙。」" />
+
+<img src="./docs/readme/moyu.svg" width="100%" alt="摸鱼小窗：透明、置顶、无边框，截图和屏幕共享里看不见。老板键 Alt+Q（macOS 是 ⌥Q）一键隐藏所有窗口，再按一次原样回来。" />
+
+<img src="./docs/readme/sync.svg" width="100%" alt="第八回：下班合上电脑走，地铁掏出手机接。用番茄 App 扫码登录，云书架和进度两头同步，书架卡片显示读到第几章和更新角标。" />
+
+<img src="./docs/readme/keys.svg" width="100%" alt="第九回：八套底色随便换，一把键盘走到底。⌥Q 老板键，方向键滚动和换章，空格翻屏，B 加书签，⌘F 章内搜索，F 全屏，Esc 返回。" />
+
+<img src="./docs/readme/themes.svg" width="100%" alt="八套阅读主题：跟随应用、象牙、纸张、羊皮纸、护眼绿、雾蓝、夜间、墨黑。" />
+
+<img src="./docs/readme/arch.svg" width="100%" alt="第十回：界面只管长得好，脏活全归 Rust 干。React 前端通过 Tauri IPC 调用 Rust 后端，请求、签名、解密、文件读写都在 Rust 里。" />
+
+<img src="./docs/readme/extras.svg" width="100%" alt="番外：发现页、搜索、离线下载、书架分组、阅读历史、目录抽屉、书签、章内搜索、导入字体、漫画、自动更新、运行日志。" />
+
+<img src="./docs/readme/plates.svg" width="100%" alt="插页：前面都是画的，下面是真的。" />
+
+<img src="./docs/screenshots/reader.jpg" width="49%" alt="阅读页截图" /> <img src="./docs/screenshots/paged-night.jpg" width="49%" alt="翻页模式、双页、夜间主题截图" />
+<img src="./docs/screenshots/comments.jpg" width="49%" alt="段评截图" /> <img src="./docs/screenshots/moyu.jpg" width="49%" alt="摸鱼小窗截图" />
+<img src="./docs/screenshots/bookshelf.jpg" width="49%" alt="书架截图" /> <img src="./docs/screenshots/home-dark.jpg" width="49%" alt="发现页深色外观截图" />
+
+<img src="./docs/readme/dl.svg" width="100%" alt="第十一回：安装包只三兆大，三个系统都能装。" />
+
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-mac.svg" width="32%" alt="下载 macOS 版" /></a>
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-win.svg" width="32%" alt="下载 Windows 版" /></a>
+<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-linux.svg" width="32%" alt="下载 Linux 版" /></a>
+
+<img src="./docs/readme/firstrun.svg" width="100%" alt="头一回打开，得先放行：安装包没有开发者证书签名。macOS 在隐私与安全性里点仍要打开；Windows 点更多信息、仍要运行；Linux 先加执行权限。" />
+
+<a href="./DISCLAIMER.md"><img src="./docs/readme/colophon.svg" width="100%" alt="版权页：非官方第三方客户端，与番茄小说及北京字节跳动科技有限公司无任何关联；不存储、不分发任何小说内容；仅供个人学习与技术研究，严禁商用；后果自负，请支持正版。点击查看完整免责声明。" /></a>
+
+<a href="https://github.com/MoYiC6/fanqie-desktop"><img src="./docs/readme/ending.svg" width="100%" alt="未完待续。欲知后事如何，且点 Star 分解。" /></a>
 
 </div>
-
-> [!WARNING]
-> 本项目是**非官方**第三方客户端，**仅供学习与技术研究，严禁商用**。使用前请务必阅读 [免责声明](./DISCLAIMER.md)。
-
-<br />
-
-![发现页](./docs/screenshots/home.jpg)
-
-<br />
-
-<div align="center">
-
-| 3 MB | 11 + 1 | 8 | 3 | 0 |
-| :---: | :---: | :---: | :---: | :---: |
-| Windows 安装包 | 榜单 + 分类 | 阅读主题 | 桌面平台 | 章节限制 |
-
-</div>
-
-## 🔥 凭什么
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 📖 正文不设限
-
-走番茄 App 的正文接口，拿到的是明文：没有网页版的字体加密，也不受「只能看前几章」的限制。章节有内存和磁盘两级缓存，还会预取后面几章，翻章不用等。
-
-</td>
-<td width="50%" valign="top">
-
-### 🦀 Rust 手搓签名
-
-App 网关的 `x-argus` / `x-ladon` / `x-gorgon` / `x-helios` / `x-medusa` 签名，连同 SM3、Simon、Speck 都在 Rust 里实现，签名结果用参考实现生成的向量逐字校验。
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🪶 小到离谱
-
-Tauri 2 用系统自带的 WebView，不打包一整个 Chromium。Windows 安装包 3 MB，macOS 5 MB 出头。
-
-</td>
-<td width="50%" valign="top">
-
-### 🐟 摸鱼是一等公民
-
-透明、无边框、始终置顶的小窗，在 macOS 和 Windows 上不会出现在截图和屏幕共享里。`⌥ Q` 一键隐藏所有窗口，macOS 连 Dock 图标一起消失。
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🎧 能听，而且是官方的
-
-官方音频，真人主播和 AI 音色都能选。朗读时高亮当前段落并跟着滚动，一章读完自动接下一章，断流了从断开的位置续播。
-
-</td>
-<td width="50%" valign="top">
-
-### 📱 和手机无缝接力
-
-用番茄 App 扫码登录，云书架和阅读进度双向同步：电脑上读到哪，手机打开就跳到哪。
-
-</td>
-</tr>
-</table>
-
-## ✨ 功能
-
-### 发现与书架
-
-- **发现页**：推荐、完本、番茄、黑马、热搜、听书、巅峰，以及男频 / 女频高分和新上，共 11 个榜单，走番茄 App 书城；最后一栏「分类」可按官方分类看阅读榜和新书榜
-- **搜索**：按书名或作者搜索，优先走 App 搜索接口，失败时回退网页搜索
-- **书籍详情**：简介、作者、字数、最新章节和完整目录；从正文返回时停在原来的滚动位置
-- **书架**：未登录也能用本地书架；用番茄小说 App **扫码登录**后，同步云书架和阅读进度。「历史」选项卡列出番茄账号的阅读历史，包括没加入书架、只点开过的书
-- **书架分组**：右键书卡把书移到分组，自己建组归类
-- **进度一眼看清**：书卡显示「255/403 章」，上次读完之后出了新章的书，封面左上角标「更新」
-- **进度同步到手机**：换章时同时上报番茄 App 的进度，手机上打开书能跳到电脑上读到的章节；上传失败会在下次同步书架时补传
-- **离线下载**：在详情页下载整本书（正文、目录和详情），断网也能打开详情页和阅读；连载更新后可以补下新章节。书架的「离线」选项卡集中管理，书卡右上角有离线角标
-- **外观**：暖白与炭灰的低饱和配色，可选跟随系统、浅色、深色
-
-| 书籍详情 | 书架 |
-| --- | --- |
-| ![书籍详情](./docs/screenshots/detail.jpg) | ![书架](./docs/screenshots/bookshelf.jpg) |
-
-### 阅读器
-
-- **正文无章节限制**：走 App 正文接口，拿到的是明文，没有网页版的字体加密，也不受网页版只能看前几章的限制
-- **连续章节流**：读到章末直接接上下一章，往上滚自动接上一章，不用手动翻章
-- **翻页模式**：一章排成多栏横向翻页，窗口够宽时双页并排，跨章也能连续翻
-- **目录抽屉**：左侧滑出目录，可按章节名或序号搜索，不离开阅读页就能跳章
-- **书签**：按 `B` 或点顶栏按钮给当前段落加书签，目录抽屉里有书签页，正文左侧标出有书签的段落
-- **章内搜索**：`⌘F`（Windows / Linux 为 `Ctrl+F`）打开搜索条，高亮本章全部命中，回车 / Shift+回车逐个跳转
-- **秒开翻章**：章节正文有内存和磁盘缓存，并会预取后面几章，翻章不用等接口
-- **进度**：记住读到的章节和段落，底栏显示全书进度条，右下角显示第几章与本章进度
-- **8 套阅读主题**：跟随应用、象牙、纸张、羊皮纸、护眼绿、雾蓝、夜间、墨黑
-- **Aa 阅读设置**：滚动 / 翻页、字号、行距、段距、首行缩进，版面宽度有窄、中、宽、满屏四档，全屏时选「满屏」正文铺满窗口
-- **字体**：内置宋体 / 黑体 / 楷体，也可以导入自己的字体文件（ttf、otf、woff、woff2）
-- **排版**：段首缩进、两端对齐、标点避头尾，自动清理正文里的多余空白
-- **沉浸阅读**：工具栏随滚动自动收起，支持全屏
-
-| 阅读页 | 阅读设置 |
-| --- | --- |
-| ![阅读页](./docs/screenshots/reader.jpg) | ![阅读设置](./docs/screenshots/settings.jpg) |
-
-| 目录抽屉 | 翻页模式 · 双页 · 夜间主题 |
-| --- | --- |
-| ![目录抽屉](./docs/screenshots/toc.jpg) | ![翻页模式](./docs/screenshots/paged-night.jpg) |
-
-### 段评
-
-- 每段末尾显示评论数，点开即可查看热门 / 最新段评和楼中回复
-- 登录后可以点赞、发段评、回复他人
-- 评论里的 `[偷笑]` 等表情代码显示成表情图，配图和动图按比例缩略显示，点击可看原图
-
-![段评](./docs/screenshots/comments.jpg)
-
-### 听书
-
-- **官方音频**：点阅读页顶栏的耳机按钮，从当前段落开始听，用的是番茄官方的音频
-- **AI 朗读与真人主播**：音色列表分真人主播和 AI 朗读两组；真人主播只在有声书已录到的章节可用，没录到时会提示换 AI 音色
-- **跟读高亮**：滚动模式下高亮正在读的段落；你停在朗读位置附近时自动往下滚，翻去看别处时不打扰。翻页模式下也会跨章跟随
-- **连续收听**：读完一章自动接下一章；可调 0.75–3 倍语速，音色和语速下次还记得
-- **断流续播**：网络抖动导致音频断开时，先换备用地址、再重新获取地址，都从断开的位置接着播
-- **不挡正文**：播放中鼠标静止 3 秒，听书条自动滑出，移到底部再出现
-- **媒体键**：支持键盘和耳机上的播放 / 暂停、上一章 / 下一章
-
-### 摸鱼模式
-
-- **摸鱼小窗**：透明、无边框、始终置顶的小窗口，只显示正文；鼠标悬停时才出现控制条，可调底色透明度、字号和深浅字
-- **防截屏**：在 macOS 和 Windows 上，摸鱼窗口不会出现在截图和屏幕共享中
-- **无缝衔接**：从阅读页当前段落进入，退出后跳回摸鱼时读到的章节和段落
-- **老板键**：全局快捷键 `⌥ + Q`（Windows / Linux 为 `Alt + Q`），一键隐藏所有窗口，macOS 上连 Dock 图标一起隐藏，再按一次恢复；与其他软件冲突时可在侧栏「设置」里改成别的组合键或关掉
-
-![摸鱼小窗](./docs/screenshots/moyu.jpg)
-
-### 漫画
-
-- **直接看图**：番茄上的漫画按图片显示，读完一话接着往下滚到下一话
-- **一格一屏**：宽度默认「适应屏高」，一格正好占满一屏，随窗口高度缩放；也可以在 Aa 设置里切到窄、中、宽
-- **深色界面**：漫画固定用深色界面，画面更集中；无论设置里选滚动还是翻页，漫画都按滚动阅读
-- 漫画不支持听书、段评和摸鱼小窗；离线下载只保存图片地址，断网时看不到图片
-
-### 自动更新、日志与关于
-
-- **自动更新**：应用启动时检查更新，确认后在后台下载安装，重启即生效
-- **运行日志**：取正文、同步进度、听书出错都会写进日志文件，网址里的查询参数已脱敏；在「关于」弹窗里点「打开日志」就能找到，提 Issue 时附上它
-- **关于**：侧栏底部的 GitHub 图标会打开「关于」弹窗，里面有开源地址、问题反馈入口、参考的开源项目和免责声明
-
-| 深色外观 | 关于 |
-| --- | --- |
-| ![深色外观](./docs/screenshots/home-dark.jpg) | ![关于](./docs/screenshots/about.jpg) |
-
-## 🎮 快捷键
-
-| 按键 | 作用 |
-| --- | --- |
-| `⌥ Q` / `Alt Q` | **老板键**：隐藏 / 恢复所有窗口（全局生效，可在设置里修改或关闭） |
-| `↑` `↓` | 滚动模式下滚动正文 |
-| `←` `→` | 滚动模式下切换章节，翻页模式下翻页 |
-| `PageUp` `PageDown` `空格` | 翻屏 / 翻页 |
-| `B` | 给当前段落加书签 |
-| `⌘ F` / `Ctrl F` | 章内搜索，`回车` / `Shift 回车` 跳到下一个 / 上一个命中 |
-| `F` | 切换全屏 |
-| `Esc` | 退出全屏或返回 |
-| 媒体键 | 听书播放 / 暂停、上一章 / 下一章 |
-
-## 📦 下载安装
-
-到 [**Releases**](https://github.com/MoYiC6/fanqie-desktop/releases/latest) 下载对应平台的安装包：
-
-| 系统 | 文件 | 大小 |
-| --- | --- | --- |
-| macOS（Apple 芯片） | `fanqie-desktop-<版本>-mac-arm64.dmg` | 约 5 MB |
-| macOS（Intel） | `fanqie-desktop-<版本>-mac-x64.dmg` | 约 6 MB |
-| Windows | `fanqie-desktop-<版本>-win-x64.exe` | 约 3 MB |
-| Linux | `fanqie-desktop-<版本>-linux-x86_64.AppImage` | 约 80 MB（AppImage 自带 WebView 运行库） |
-
-安装包没有用 Apple / 微软的开发者证书签名，首次打开需要手动放行：
-
-- **macOS**：提示"无法验证开发者"时，在「系统设置 → 隐私与安全性」里点"仍要打开"。如果提示"已损坏，无法打开"，在终端执行下面的命令后再打开：
-
-  ```bash
-  xattr -cr /Applications/番茄小说.app
-  ```
-
-- **Windows**：SmartScreen 拦截时，点"更多信息 → 仍要运行"。
-- **Linux**：先给 AppImage 加执行权限：
-
-  ```bash
-  chmod +x fanqie-desktop-*.AppImage
-  ```
-
-装好之后不用再手动下载新版：应用启动时会检查更新，确认后在后台下载安装，重启即生效（v1.2.1 起）。
-
-## 🧱 架构
-
-前端只管界面，所有网络请求、签名、解密和文件读写都在 Rust 里完成，前端通过 Tauri 命令调用。
-
-```mermaid
-flowchart LR
-    subgraph UI["前端 · React 18 + TypeScript"]
-        Pages["页面<br/>发现 / 搜索 / 书架 / 详情 / 阅读器 / 摸鱼"]
-        Stores["Zustand 状态"]
-        Services["services/native.ts"]
-        Pages --> Stores --> Services
-    end
-
-    subgraph Core["后端 · Rust"]
-        Cmd["lib.rs<br/>Tauri 命令"]
-        App["appapi.rs · appsign.rs · crypto.rs<br/>设备注册 / 请求签名 / 正文解密"]
-        Web["webapi.rs<br/>详情 / 目录 / 分类"]
-        Acc["account.rs<br/>扫码登录 / 云书架 / 进度"]
-        Cache["chapters.rs · offline.rs<br/>缓存 / 预取 / 离线"]
-        Win["moyu.rs · bosskey.rs<br/>摸鱼小窗 / 老板键"]
-        Cmd --> App & Web & Acc & Cache & Win
-    end
-
-    Services -- "Tauri IPC" --> Cmd
-    App --> Fanqie[("番茄官方服务器")]
-    Web --> Fanqie
-    Acc --> Fanqie
-    Cache --> Disk[("本地数据目录")]
-```
-
-| 层 | 技术 |
-| --- | --- |
-| 桌面容器 | Tauri 2（系统 WebView + Rust 后端） |
-| 前端 | React 18 · TypeScript · Vite 6 |
-| UI | Ant Design 5 · Tailwind CSS 3 |
-| 状态管理 | Zustand 5 |
-| 网络 | reqwest（rustls · HTTP/2） |
-| 打包 | Tauri bundler + GitHub Actions（macOS dmg · Windows 安装包 · Linux AppImage） |
 
 <details>
-<summary><b>项目结构</b></summary>
+<summary>附录：能复制的命令、源码构建、数据目录、常见问题、致谢</summary>
 
-```
-fanqie-desktop
-├── src-tauri/                # 桌面端后端（Rust）
-│   ├── src/lib.rs            # 窗口、外观与前端可调用的命令
-│   ├── src/webapi.rs         # 网页端接口：详情、目录、分类、排行
-│   ├── src/appapi.rs         # App 端接口：设备注册、正文解密、段评、搜索、听书
-│   ├── src/appsign.rs        # 新版请求签名 x-gorgon / x-helios / x-medusa
-│   ├── src/crypto.rs         # SM3 / Simon / Speck / AES 与 x-argus、x-ladon 签名
-│   ├── src/account.rs        # 扫码登录、云书架、阅读进度同步
-│   ├── src/chapters.rs       # 正文缓存与预取，漫画章节解析为图片清单
-│   ├── src/offline.rs        # 整本离线下载
-│   ├── src/rank.rs           # 发现页的 App 书城榜单
-│   ├── src/fonts.rs          # 导入的自定义字体
-│   ├── src/store.rs          # 本地书架与设置的 JSON 存储
-│   ├── src/applog.rs         # 运行日志
-│   ├── src/updater.rs        # 自动更新
-│   ├── src/moyu.rs           # 摸鱼小窗：透明置顶、防截屏、记住窗口位置
-│   ├── src/bosskey.rs        # 全局老板键
-│   └── tauri.conf.json
-├── src/                      # 前端（React）
-│   ├── pages/                # 发现 / 搜索 / 书架 / 详情 / 阅读器 / 摸鱼
-│   ├── components/
-│   │   ├── Reader/           # 连续章节流、翻页视图、目录抽屉、Aa 设置面板、听书播放条
-│   │   ├── CommentDrawer/    # 段评抽屉
-│   │   ├── SettingsModal/    # 老板键设置
-│   │   ├── AboutModal/       # 开源与关于
-│   │   └── ...               # 布局、书卡、登录弹窗
-│   ├── stores/               # Zustand 状态
-│   └── services/             # api.ts 统一入口，native.ts 通过 Tauri 命令调用 Rust
-├── docs/                     # README 头图与截图
-└── vite.config.ts
+### 首次打开
+
+macOS 提示"已损坏，无法打开"时：
+
+```bash
+xattr -cr /Applications/番茄小说.app
 ```
 
-</details>
+Linux 先给 AppImage 加执行权限：
 
-## 🔧 从源码运行
+```bash
+chmod +x fanqie-desktop-*.AppImage
+```
 
-环境要求：Node.js 18 及以上，以及 [Rust 工具链](https://www.rust-lang.org/tools/install)；Linux 还需要装 Tauri 的系统依赖，见 [官方文档](https://v2.tauri.app/start/prerequisites/)。
+### 从源码运行
+
+需要 Node.js 18 及以上和 [Rust 工具链](https://www.rust-lang.org/tools/install)；Linux 还要装 Tauri 的[系统依赖](https://v2.tauri.app/start/prerequisites/)。
 
 ```bash
 git clone https://github.com/MoYiC6/fanqie-desktop.git
@@ -314,23 +81,21 @@ git clone https://github.com/MoYiC6/fanqie-desktop.git
 cd fanqie-desktop && npm install
 ```
 
-开发模式（同时启动 Vite 和桌面窗口，首次会编译 Rust，需要几分钟）：
+开发模式，首次会编译 Rust，需要几分钟：
 
 ```bash
 npm run dev
 ```
 
-打包当前平台（产物输出到 `src-tauri/target/release/bundle/`）：
+打包当前平台，产物在 `src-tauri/target/release/bundle/`：
 
 ```bash
 npm run build
 ```
 
-推送 `v*` 格式的 tag 会触发 GitHub Actions，在三个平台上分别打包，并自动发布 Release。
+推送 `v*` 格式的 tag 会触发 GitHub Actions，在三个平台上打包并发布 Release。
 
-## 💾 数据存储
-
-下面这些数据只存在你自己的电脑上。
+### 数据存储
 
 | 内容 | 位置 |
 | --- | --- |
@@ -341,93 +106,33 @@ npm run build
 
 `<数据目录>` 在 macOS 上是 `~/Library/Application Support/com.fanqie.desktop`，Windows 上是 `%APPDATA%\com.fanqie.desktop`，Linux 上是 `~/.local/share/com.fanqie.desktop`。
 
-从 Electron 旧版升级时，首次启动会自动把旧目录（`fanqie-desktop`）里的书架、阅读设置和设备注册信息拷过来；登录 Cookie 是旧版加密保存的，带不过来，需要重新扫码登录。
+从 Electron 旧版升级时，首次启动会把旧目录（`fanqie-desktop`）里的书架、阅读设置和设备注册信息拷过来；登录 Cookie 带不过来，需要重新扫码登录。
 
-## ❓ 常见问题
+### 常见问题
 
-<details>
-<summary><b>正文加载失败，日志里出现 <code>tls handshake eof</code>？</b></summary>
+**正文加载失败，日志里出现 `tls handshake eof`**
 
-<br />
+首次使用时，App 会向 `fqnovel.com` 注册设备，再从 `snssdk.com` 取正文。部分代理软件的去广告规则会拦截这两个域名。请在代理规则中放行它们，或临时关闭代理后再试。
 
-首次使用时，App 会向 `fqnovel.com` 注册设备，再从 `snssdk.com` 取正文。部分代理软件的去广告规则会拦截这两个域名，导致注册或取正文失败。请在代理规则中放行 `fqnovel.com` 和 `snssdk.com`，或临时关闭代理后再试。
+**电脑上读的进度，手机上没跟过来**
 
-</details>
+进度同步到手机是 v1.5.0 加的，升级前读的进度不会自动补上，更新后在电脑上再翻一章即可。
 
-<details>
-<summary><b>macOS 提示「已损坏，无法打开」？</b></summary>
-
-<br />
-
-安装包没有 Apple 开发者证书签名。在终端执行 `xattr -cr /Applications/番茄小说.app` 后再打开。
-
-</details>
-
-<details>
-<summary><b>老板键和别的软件冲突了？</b></summary>
-
-<br />
-
-在侧栏「设置」里录制一个新的组合键，或者直接关掉。
-
-</details>
-
-<details>
-<summary><b>电脑上读的进度，手机上没跟过来？</b></summary>
-
-<br />
-
-进度同步到手机是 v1.5.0 加的，升级前读的进度不会自动补上，更新后在电脑上再翻一章即可。手机只在电脑上读得更靠后时才会跟过来。
-
-</details>
-
-<details>
-<summary><b>遇到别的问题怎么反馈？</b></summary>
-
-<br />
+**遇到别的问题**
 
 在「关于」弹窗里点「打开日志」，把日志文件附在 [Issue](https://github.com/MoYiC6/fanqie-desktop/issues) 里。
 
-</details>
-
-## 🙏 致谢
-
-本项目站在以下开源项目的肩膀上：
+### 致谢
 
 | 项目 | 许可证 | 用途 |
 | --- | --- | --- |
 | [Jees996/fanqie-novel-downloader](https://github.com/Jees996/fanqie-novel-downloader) | MIT | `src-tauri/src/appapi.rs`、`src-tauri/src/crypto.rs` 由其 `core/appapi.py` 移植为 Rust，包括设备注册、密钥交换、请求签名和正文 AES 解密流程。原版权声明保留在 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 中 |
 | [naiyQAQ/fanqie-assistant](https://github.com/naiyQAQ/fanqie-assistant) | GPL-3.0 | 上述项目的 App 网关签名与加解密算法参考了它的公开实现，本项目间接受益 |
 
-以及构建本项目所依赖的 [Tauri](https://github.com/tauri-apps/tauri)、[React](https://github.com/facebook/react)、[Vite](https://github.com/vitejs/vite)、[Ant Design](https://github.com/ant-design/ant-design)、[Tailwind CSS](https://github.com/tailwindlabs/tailwindcss)、[Zustand](https://github.com/pmndrs/zustand) 等项目。
+以及 [Tauri](https://github.com/tauri-apps/tauri)、[React](https://github.com/facebook/react)、[Vite](https://github.com/vitejs/vite)、[Ant Design](https://github.com/ant-design/ant-design)、[Tailwind CSS](https://github.com/tailwindlabs/tailwindcss)、[Zustand](https://github.com/pmndrs/zustand)。
 
-感谢每一位提 Issue 和 PR 的人：
+### 许可证与免责声明
 
-<a href="https://github.com/MoYiC6/fanqie-desktop/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=MoYiC6/fanqie-desktop" alt="贡献者" />
-</a>
+[MIT](./LICENSE)。本项目是非官方第三方客户端，仅供个人学习与技术研究，严禁商用。完整条款见 [DISCLAIMER.md](./DISCLAIMER.md)。
 
-## ⭐ Star 趋势
-
-如果它帮你在工位上多看了两章，点个 Star 就是最好的支持。
-
-<a href="https://star-history.com/#MoYiC6/fanqie-desktop&Date">
-  <img src="https://api.star-history.com/svg?repos=MoYiC6/fanqie-desktop&type=Date" alt="Star 趋势" width="600" />
-</a>
-
-## 📜 免责声明
-
-本项目是**非官方**第三方客户端，与番茄小说及北京字节跳动科技有限公司无任何关联。本项目不存储、不分发任何小说内容，所有数据均由使用者设备直接向官方服务器请求获得。
-
-本项目仅供个人学习与技术研究，**严禁用于商业用途或批量抓取、传播受版权保护的内容**。使用本项目产生的一切后果由使用者自行承担。请支持正版，支持作者。
-
-完整条款见 [DISCLAIMER.md](./DISCLAIMER.md)。如有侵权，请通过 Issues 联系，核实后将第一时间处理。
-
-## 📄 许可证
-
-[MIT](./LICENSE)
-
-<div align="center">
-<br />
-<sub>Made with 🍅 and 🦀 · <a href="#top">回到顶部</a></sub>
-</div>
+</details>

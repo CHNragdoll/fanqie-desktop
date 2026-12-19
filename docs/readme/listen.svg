@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 568" width="1200" height="568" role="img" aria-label="听书：朗读时逐段高亮，底部是播放条">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .hl { animation: hl 10s steps(1, end) infinite; }
+    .bar { transform-box: fill-box; transform-origin: center; animation: bar 1.1s ease-in-out infinite; }
+    .prog { transform-box: fill-box; transform-origin: left center; animation: prog 10s linear infinite; }
+    .dot { animation: dot 10s linear infinite; }
+    @keyframes hl { 0% { transform: translateY(0); } 25% { transform: translateY(44px); } 50% { transform: translateY(88px); } 75% { transform: translateY(132px); } }
+    @keyframes bar { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+    @keyframes prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes dot { from { transform: translateX(0); } to { transform: translateX(120px); } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="567" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第六回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">主播 AI 轮番念　断了原地接着播</text>
+  <rect class="f-win bd" x="64" y="160" width="1072" height="340" rx="12"/>
+  <line class="ln" x1="64" y1="196" x2="1136" y2="196"/>
+  <text class="s i2" x="82" y="183" font-size="12">← 返回</text>
+  <text class="s i2" x="600.0" y="183" font-size="12" text-anchor="middle">第三章 老板来了</text>
+  <text class="i2" x="1118" y="184" font-size="13" font-weight="700" text-anchor="end">Aa</text>
+
+  <text x="104" y="246" font-size="22" font-weight="700">第三章　老板来了</text>
+  <g class="hl">
+    <rect class="f-soft" x="96" y="272" width="1008" height="36" rx="6"/>
+    <rect class="f-ac" x="96" y="272" width="3" height="36" rx="1.5"/>
+  </g>
+  <text x="140" y="296" font-size="18">周三下午三点，表格开着，小说也开着。</text>
+  <text x="140" y="340" font-size="18">身后响起脚步声。</text>
+  <text x="140" y="384" font-size="18">他按下 Alt 和 Q。</text>
+  <text x="140" y="428" font-size="18">屏幕上只剩一张季度报表。</text>
+  <rect class="f-win bd" x="300" y="432" width="600" height="48" rx="24"/>
+  <circle class="f-ac" cx="334" cy="456" r="14"/>
+  <rect class="on" x="328.5" y="450" width="4" height="12" rx="1"/>
+  <rect class="on" x="335.5" y="450" width="4" height="12" rx="1"/>
+  <rect class="f-ac bar" x="366" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.00s"/><rect class="f-ac bar" x="373" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.37s"/><rect class="f-ac bar" x="380" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.74s"/><rect class="f-ac bar" x="387" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.01s"/><rect class="f-ac bar" x="394" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.38s"/><rect class="f-ac bar" x="401" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.75s"/><rect class="f-ac bar" x="408" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.02s"/><rect class="f-ac bar" x="415" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.39s"/><rect class="f-ac bar" x="422" y="444" width="3" height="24" rx="1.5" style="animation-delay: -0.76s"/>
+  <text class="s" x="444" y="461" font-size="13">正在朗读　第三章 老板来了</text>
+  <rect class="f-line" x="640" y="454.5" width="120" height="3" rx="1.5"/>
+  <rect class="f-ac prog" x="640" y="454.5" width="120" height="3" rx="1.5"/>
+  <circle class="f-ac dot" cx="640" cy="456" r="5"/>
+  <rect class="f-card" x="776" y="444" width="64" height="24" rx="12"/>
+  <text class="s i2" x="808" y="460.5" font-size="11.5" text-anchor="middle">AI 朗读</text>
+  <rect class="f-card" x="846" y="444" width="42" height="24" rx="12"/>
+  <text class="s i2" x="867" y="460.5" font-size="11.5" text-anchor="middle">1.25×</text>
+  <text class="s i2" x="600" y="536" font-size="14" text-anchor="middle">念到哪一段亮到哪一段，一章读完自动接下一章</text>
+
+</svg>

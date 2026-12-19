@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 448" width="1200" height="448" role="img" aria-label="安装包体积：v1.0.0 Electron 版 138 MB，隔天的 v1.1.0 Tauri 版 5 MB，减少 96%">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .grow { transform-box: fill-box; transform-origin: left center; animation: grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    .g1 { animation-delay: 0.4s; } .g2 { animation-delay: 2s; }
+    .fade { animation: fade 0.6s ease both; }
+    .d1 { animation-delay: 1.6s; } .d2 { animation-delay: 2.5s; } .d3 { animation-delay: 3.2s; }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="447" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第三回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">一百三十八兆整　隔天重写剩五兆</text>
+  <text class="s i2" x="64" y="182" font-size="14">v1.0.0　·　Electron　·　2026-11-17</text>
+  <rect class="f-i3 grow g1" x="64" y="196" width="820" height="46" rx="6"/>
+  <text class="fade d1" x="904" y="233" font-size="36" font-weight="700">138 MB</text>
+
+  <text class="s i2" x="64" y="290" font-size="14">v1.1.0　·　Tauri 2　·　2026-11-18</text>
+  <rect class="f-ac grow g2" x="64" y="304" width="30" height="46" rx="6"/>
+  <text class="ac fade d2" x="112" y="341" font-size="36" font-weight="700">5 MB</text>
+
+  <text class="ac fade d3" x="1136" y="352" font-size="92" font-weight="700" text-anchor="end">−96%</text>
+  <line class="ln" x1="64" y1="386" x2="1136" y2="386"/>
+  <text class="s i2" x="64" y="416" font-size="13.5">macOS（Apple 芯片）安装包。Windows 同期从 117.6 MB 降到 2.7 MB。如今的 v1.5.0：macOS 5.5 MB，Windows 3.0 MB。</text>
+
+</svg>
