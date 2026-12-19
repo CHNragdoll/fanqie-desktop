@@ -58,6 +58,10 @@ export interface BookshelfItem {
   lastReadIndex?: number;
   /** 本地进度还没成功传到云端，下次同步时补传，只存本地 */
   cloudPending?: boolean;
+  /** 总章数：登录时取自云书架，读书时也会记下 */
+  chapterCount?: number;
+  /** 最新一章的更新时间，只有云书架给 */
+  lastChapterAt?: string;
   progress: number;
   addedAt: string;
   updatedAt: string;

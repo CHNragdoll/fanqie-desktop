@@ -32,8 +32,8 @@ function merge(cloud: BookshelfItem[], local: BookshelfItem[]): BookshelfItem[] 
     const localNewer = !!l.lastReadChapterId && (!c.lastReadChapterId || l.updatedAt > c.updatedAt);
     const sameChapter = c.lastReadChapterId === l.lastReadChapterId;
     return localNewer
-      ? { ...c, book, lastReadChapterId: l.lastReadChapterId, lastReadChapterTitle: l.lastReadChapterTitle, lastReadParaIndex: l.lastReadParaIndex, lastReadIndex: l.lastReadIndex, cloudPending: l.cloudPending, progress: l.progress, updatedAt: l.updatedAt }
-      : { ...c, book, lastReadChapterTitle: c.lastReadChapterTitle || (sameChapter ? l.lastReadChapterTitle : ''), lastReadParaIndex: sameChapter ? l.lastReadParaIndex : undefined, lastReadIndex: sameChapter ? l.lastReadIndex : undefined };
+      ? { ...c, book, lastReadChapterId: l.lastReadChapterId, lastReadChapterTitle: l.lastReadChapterTitle, lastReadParaIndex: l.lastReadParaIndex, lastReadIndex: l.lastReadIndex, cloudPending: l.cloudPending, chapterCount: c.chapterCount || l.chapterCount, progress: l.progress, updatedAt: l.updatedAt }
+      : { ...c, book, lastReadChapterTitle: c.lastReadChapterTitle || (sameChapter ? l.lastReadChapterTitle : ''), lastReadParaIndex: sameChapter ? l.lastReadParaIndex : undefined, lastReadIndex: c.lastReadIndex ?? (sameChapter ? l.lastReadIndex : undefined), chapterCount: c.chapterCount || l.chapterCount };
   });
 }
 
@@ -135,6 +135,7 @@ export const useBookshelf = create<BookshelfState>((set, get) => ({
       lastReadChapterId: chapterId,
       lastReadChapterTitle: chapterTitle,
       lastReadIndex: index,
+      chapterCount: total,
       progress,
       // 换章从头读；同一章重新打开保留章内位置
       ...(prev?.lastReadChapterId !== chapterId && { lastReadParaIndex: 0 }),

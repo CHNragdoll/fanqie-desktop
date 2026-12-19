@@ -231,6 +231,13 @@ export default function Bookshelf() {
     />
   );
 
+  // 卡片左上角的更新角标：上次读完之后出了新章，而且还没读到最后一章
+  const updateBadge = (item: BookshelfItem) => {
+    const { lastReadChapterId, lastReadIndex, chapterCount, lastChapterAt, updatedAt } = item;
+    if (!lastReadChapterId || lastReadIndex == null || !chapterCount || !lastChapterAt) return null;
+    return lastChapterAt > updatedAt && lastReadIndex + 1 < chapterCount ? <span className="update-badge">更新</span> : null;
+  };
+
   // 卡片右上角的离线角标：下载中显示百分比，下完显示「离线」
   const offlineBadge = (bookId: string) => {
     const it = offline.map[bookId];
@@ -438,6 +445,7 @@ export default function Bookshelf() {
                   ×
                 </button>
                 {offlineBadge(item.book.id)}
+                {updateBadge(item)}
                 {cover(item)}
                 <div className="book-title" title={item.book.title}>{item.book.title}</div>
                 <div className="book-author">{item.book.author}</div>
@@ -445,6 +453,9 @@ export default function Bookshelf() {
                   <div className="bookshelf-progress">
                     读到：{item.lastReadChapterTitle}
                   </div>
+                )}
+                {item.lastReadChapterId && item.lastReadIndex != null && !!item.chapterCount && (
+                  <div className="bookshelf-progress">{item.lastReadIndex + 1}/{item.chapterCount} 章</div>
                 )}
                 {!item.lastReadChapterTitle && item.progress > 0 && (
                   <div className="bookshelf-progress">已读 {Math.round(item.progress * 100)}%</div>
