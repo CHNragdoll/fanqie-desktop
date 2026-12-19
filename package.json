@@ -1,6 +1,6 @@
 {
   "name": "fanqie-desktop",
-  "version": "1.4.4",
+  "version": "1.5.0",
   "description": "番茄小说桌面客户端",
   "scripts": {
     "dev": "tauri dev",
