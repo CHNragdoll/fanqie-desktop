@@ -2,10 +2,6 @@
 
 <img src="./docs/readme/cover.svg" width="100%" alt="番茄小说桌面版（非官方）。第一回：手机一掏全露馅，不如抬头看屏幕。周三下午三点，他在工位上低头看小说。看手机的人，一眼就知道在摸鱼；盯着屏幕的人，永远像在工作。" />
 
-<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-mac.svg" width="32%" alt="下载 macOS 版" /></a>
-<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-win.svg" width="32%" alt="下载 Windows 版" /></a>
-<a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-linux.svg" width="32%" alt="下载 Linux 版" /></a>
-
 <img src="./docs/readme/toc.svg" width="100%" alt="目录：十一回。缘起、动手、瘦身、阅读器、段评、听书、摸鱼、同步、主题与快捷键、架构、下载。" />
 
 <img src="./docs/readme/origin.svg" width="100%" alt="第二回：网页只给看几章，一怒之下自己写。他点开网页版，读到正起劲，弹出「下载 App，继续阅读」。他盯着那行字看了很久：「行。那我自己写一个。」" />
