@@ -20,7 +20,7 @@
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
   <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="583" rx="20"/>
-  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十回</text>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十二回</text>
   <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">界面只管长得好　脏活全归 Rust 干</text>
   <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker></defs>
 
@@ -35,7 +35,7 @@
   <text x="420" y="196" font-size="17" font-weight="700">后端</text>
   <text class="s i2" x="868" y="195" font-size="12" text-anchor="end">Rust · reqwest（rustls · HTTP/2）</text>
   <rect class="f-win bd" x="420" y="226" width="216" height="76" rx="8"/><text class="s" x="434" y="257" font-size="13.5" font-weight="600">appapi · appsign · crypto</text><text class="s i2" x="434" y="281" font-size="11.5">设备注册　请求签名　正文解密</text>
-  <rect class="f-win bd" x="652" y="226" width="216" height="76" rx="8"/><text class="s" x="666" y="257" font-size="13.5" font-weight="600">webapi · rank</text><text class="s i2" x="666" y="281" font-size="11.5">详情　目录　分类　榜单</text>
+  <rect class="f-win bd" x="652" y="226" width="216" height="76" rx="8"/><text class="s" x="666" y="257" font-size="13.5" font-weight="600">webapi · rank</text><text class="s i2" x="666" y="281" font-size="11.5">详情　目录　榜单　书城频道</text>
   <rect class="f-win bd" x="420" y="318" width="216" height="76" rx="8"/><text class="s" x="434" y="349" font-size="13.5" font-weight="600">account</text><text class="s i2" x="434" y="373" font-size="11.5">扫码登录　云书架　进度同步</text>
   <rect class="f-win bd" x="652" y="318" width="216" height="76" rx="8"/><text class="s" x="666" y="349" font-size="13.5" font-weight="600">chapters · offline</text><text class="s i2" x="666" y="373" font-size="11.5">正文缓存　预取　整本离线</text>
   <rect class="f-win bd" x="420" y="410" width="216" height="76" rx="8"/><text class="s" x="434" y="441" font-size="13.5" font-weight="600">moyu · bosskey</text><text class="s i2" x="434" y="465" font-size="11.5">摸鱼小窗　全局老板键</text>

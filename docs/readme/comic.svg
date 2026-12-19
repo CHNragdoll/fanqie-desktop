@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 610" width="1200" height="610" role="img" aria-label="漫画阅读器：条漫、单页、双页三种模式，双页支持从右往左的日漫顺序，暗场界面和悬浮控制条">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .dk { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #9C9A92; }
+    .strip { animation: strip 16s linear infinite; }
+    .n1 { animation: n 3s steps(1, end) infinite; } .n2 { animation: n 3s steps(1, end) -1.5s infinite; }
+    .knob { animation: knob 12s linear infinite; }
+    @keyframes strip { to { transform: translateY(-594px); } }
+    @keyframes n { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.3; } }
+    @keyframes knob { from { transform: translateX(0); } to { transform: translateX(70px); } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="609" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第七回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">条漫单页加双页　日漫从右往左翻</text>
+  <defs><clipPath id="cs"><rect x="130" y="212" width="200" height="250"/></clipPath></defs>
+  <rect x="64" y="160" width="1072" height="384" rx="14" fill="#171615"/>
+  <text class="dk" x="230" y="197" font-size="12.5" text-anchor="middle">条漫</text>
+  <g clip-path="url(#cs)"><g transform="translate(130 212)"><g class="strip"><g id="st"><rect x="0" y="0" width="200" height="120" fill="#CFCBBE" stroke="#1C1B1A" stroke-width="2"/><ellipse cx="124" cy="43" rx="48" ry="24" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="1.5"/><circle cx="56" cy="84" r="19" fill="#1C1B1A"/><rect x="0" y="120" width="200" height="92" fill="#3A3936" stroke="#1C1B1A" stroke-width="2"/><circle cx="100" cy="171" r="24" fill="#EDEAE0" opacity="0.85"/><rect x="0" y="212" width="200" height="150" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="2"/><line x1="40" y1="218" x2="10" y2="356" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="80" y1="218" x2="50" y2="356" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="120" y1="218" x2="90" y2="356" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="160" y1="218" x2="130" y2="356" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><rect x="0" y="362" width="200" height="104" fill="#8E8B80" stroke="#1C1B1A" stroke-width="2"/><ellipse cx="124" cy="399" rx="48" ry="21" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="1.5"/><circle cx="56" cy="435" r="17" fill="#EDEAE0"/><rect x="0" y="466" width="200" height="128" fill="#DDD9CC" stroke="#1C1B1A" stroke-width="2"/><circle cx="100" cy="536" r="33" fill="#1C1B1A" opacity="0.85"/></g><use href="#st" y="594"/></g></g></g>
+  <text class="dk" x="600" y="197" font-size="12.5" text-anchor="middle">单页</text>
+  <rect x="500" y="212" width="200" height="250" fill="#EDEAE0"/><rect x="508" y="220" width="184" height="84" fill="#CFCBBE" stroke="#1C1B1A" stroke-width="2"/><ellipse cx="622" cy="250" rx="44" ry="17" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="1.5"/><circle cx="560" cy="279" r="13" fill="#1C1B1A"/><rect x="508" y="310" width="83" height="70" fill="#3A3936" stroke="#1C1B1A" stroke-width="2"/><circle cx="549" cy="349" r="18" fill="#EDEAE0" opacity="0.85"/><rect x="597" y="310" width="95" height="70" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="2"/><line x1="616" y1="316" x2="602" y2="374" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="635" y1="316" x2="621" y2="374" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="654" y1="316" x2="640" y2="374" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="673" y1="316" x2="659" y2="374" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><rect x="508" y="386" width="184" height="68" fill="#DDD9CC" stroke="#1C1B1A" stroke-width="2"/><circle cx="600" cy="424" r="18" fill="#1C1B1A" opacity="0.85"/>
+  <text class="dk" x="930" y="197" font-size="12.5" text-anchor="middle">双页 · 从右往左</text>
+  <rect x="796" y="212" width="132" height="250" fill="#EDEAE0"/><rect x="804" y="220" width="116" height="70" fill="#DDD9CC" stroke="#1C1B1A" stroke-width="2"/><line x1="827" y1="226" x2="810" y2="284" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="850" y1="226" x2="833" y2="284" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="874" y1="226" x2="856" y2="284" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="897" y1="226" x2="879" y2="284" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><rect x="804" y="296" width="116" height="80" fill="#8E8B80" stroke="#1C1B1A" stroke-width="2"/><ellipse cx="876" cy="325" rx="28" ry="16" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="1.5"/><circle cx="836" cy="352" r="13" fill="#EDEAE0"/><rect x="804" y="382" width="64" height="72" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="2"/><circle cx="836" cy="421" r="17" fill="#1C1B1A" opacity="0.85"/><rect x="874" y="382" width="46" height="72" fill="#3A3936" stroke="#1C1B1A" stroke-width="2"/><circle cx="897" cy="421" r="12" fill="#EDEAE0" opacity="0.85"/>
+  <rect x="932" y="212" width="132" height="250" fill="#EDEAE0"/><rect x="940" y="220" width="58" height="145" fill="#3A3936" stroke="#1C1B1A" stroke-width="2"/><line x1="952" y1="226" x2="943" y2="359" stroke="#EDEAE0" stroke-width="1.5" opacity="0.5"/><line x1="963" y1="226" x2="954" y2="359" stroke="#EDEAE0" stroke-width="1.5" opacity="0.5"/><line x1="975" y1="226" x2="966" y2="359" stroke="#EDEAE0" stroke-width="1.5" opacity="0.5"/><line x1="986" y1="226" x2="978" y2="359" stroke="#EDEAE0" stroke-width="1.5" opacity="0.5"/><rect x="1004" y="220" width="52" height="70" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="2"/><circle cx="1030" cy="258" r="14" fill="#1C1B1A" opacity="0.85"/><rect x="1004" y="296" width="52" height="70" fill="#CFCBBE" stroke="#1C1B1A" stroke-width="2"/><ellipse cx="1036" cy="321" rx="12" ry="14" fill="#EDEAE0" stroke="#1C1B1A" stroke-width="1.5"/><circle cx="1019" cy="344" r="8" fill="#1C1B1A"/><rect x="940" y="371" width="116" height="83" fill="#DDD9CC" stroke="#1C1B1A" stroke-width="2"/><line x1="963" y1="377" x2="946" y2="448" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="986" y1="377" x2="969" y2="448" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="1010" y1="377" x2="992" y2="448" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/><line x1="1033" y1="377" x2="1015" y2="448" stroke="#1C1B1A" stroke-width="1.5" opacity="0.5"/>
+  <g class="n1"><circle cx="1046" cy="230" r="12" fill="#D97757"/><text class="dk" x="1046" y="235" font-size="13" font-weight="700" text-anchor="middle" style="fill:#fff">1</text></g>
+  <g class="n2"><circle cx="910" cy="230" r="12" fill="#D97757"/><text class="dk" x="910" y="235" font-size="13" font-weight="700" text-anchor="middle" style="fill:#fff">2</text></g>
+  <path d="M1030 478 H830 M842 470 L830 478 L842 486" fill="none" stroke="#D97757" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="372" y="486" width="400" height="42" rx="21" fill="#2A2927" stroke="#3A3936"/>
+  <text class="dk" x="410" y="512" font-size="12.5" text-anchor="middle">条漫</text>
+  <text class="dk" x="458" y="512" font-size="12.5" text-anchor="middle">单页</text>
+  <rect x="482" y="495" width="48" height="24" rx="12" fill="#D97757"/>
+  <text class="dk" x="506" y="512" font-size="12.5" text-anchor="middle" style="fill:#fff">双页</text>
+  <line x1="546" y1="497" x2="546" y2="517" stroke="#3A3936"/>
+  <rect x="562" y="505.5" width="120" height="3" rx="1.5" fill="#3A3936"/>
+  <rect x="562" y="505.5" width="40" height="3" rx="1.5" fill="#D97757"/>
+  <circle class="knob" cx="602" cy="507" r="5" fill="#D97757"/>
+  <text class="dk" x="726" y="512" font-size="12" text-anchor="middle">12 / 38</text>
+  <text class="s i2" x="600" y="580" font-size="14" text-anchor="middle">暗场沉浸，控制条悬浮在画面上。条漫连着往下滚，页漫可单页可双页，日漫按从右往左的顺序翻。</text>
+
+</svg>
