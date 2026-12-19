@@ -239,6 +239,17 @@ async fn api_rank_board(id: String) -> R<Value> {
     Ok(rank::get_rank_board(&id).await)
 }
 
+// 书城频道（经典、漫画等）：版块列表与版块里的子榜
+#[tauri::command]
+async fn api_channel(api: Api<'_>, tab_type: i64) -> R<Value> {
+    rank::get_channel(&api, tab_type).await
+}
+
+#[tauri::command]
+async fn api_channel_rank(api: Api<'_>, tab_type: i64, cell_id: String, algo: i64) -> R<Value> {
+    rank::get_channel_rank(&api, tab_type, &cell_id, algo).await
+}
+
 // ---------------------------------------------------------------- 书架 / 设置
 #[tauri::command]
 async fn store_get_bookshelf() -> R<Value> {
@@ -547,6 +558,8 @@ macro_rules! handlers {
             api_ranking,
             api_rank_boards,
             api_rank_board,
+            api_channel,
+            api_channel_rank,
             store_get_bookshelf,
             store_add_to_bookshelf,
             store_remove_from_bookshelf,

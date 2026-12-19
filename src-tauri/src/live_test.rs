@@ -89,6 +89,31 @@ fn live_榜单() {
     });
 }
 
+/// 书城频道与版块子榜：cargo test --lib live_书城频道 -- --ignored --nocapture
+#[test]
+#[ignore]
+fn live_书城频道() {
+    let api = AppApi::new();
+    tauri::async_runtime::block_on(async {
+        for (tab, name) in [(11, "经典"), (12, "知识"), (5, "听书"), (9, "漫画"), (3, "最新上架")] {
+            let sections = rank::get_channel(&api, tab).await.expect("频道");
+            let list = sections.as_array().unwrap();
+            assert!(!list.is_empty(), "{name} 频道没有版块");
+            for s in list {
+                println!("{name} · {} {} 本，子榜 {}", s["name"], s["books"].as_array().unwrap().len(), s["ranks"]);
+            }
+        }
+        // 漫画排行榜的子榜要各不相同，签名请求才分得开
+        let comic = rank::get_channel(&api, 9).await.unwrap();
+        let cell = comic.as_array().unwrap().iter().find(|s| !s["ranks"].as_array().unwrap().is_empty()).expect("漫画排行榜");
+        let ids = |v: serde_json::Value| v.as_array().unwrap().iter().map(|b| str_of(&b["id"])).collect::<Vec<_>>();
+        let a = ids(rank::get_channel_rank(&api, 9, &str_of(&cell["id"]), 159).await.unwrap());
+        let b = ids(rank::get_channel_rank(&api, 9, &str_of(&cell["id"]), 160).await.unwrap());
+        println!("漫画推荐榜 {} 本，男生榜 {} 本", a.len(), b.len());
+        assert!(!a.is_empty() && a != b, "漫画子榜没有区分开");
+    });
+}
+
 /// 需要已登录：复制正式数据目录里的 account.json 到临时目录再测，不碰原文件
 #[test]
 #[ignore]

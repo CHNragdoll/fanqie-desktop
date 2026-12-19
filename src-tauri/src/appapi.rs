@@ -987,6 +987,18 @@ impl AppApi {
         Ok(payload)
     }
 
+    /// 书城接口（bookmall）的签名 GET。频道列表和频道内的子榜只对注册过的设备完整下发，
+    /// 网页域名的免签名请求只给推荐/男生/女生三栏，子榜也不认 algo_type
+    pub async fn bookmall(&self, path: &str, extra: &[(&str, String)]) -> R<Value> {
+        let rd = self.ready().await?;
+        let res = v2_send(&format!("{CONTENT_HOST}/reading"), path, &rd.device, extra, None, TIMEOUT).await?;
+        let payload = parse_json(&res.body)?;
+        if payload["code"].as_i64() != Some(0) {
+            return Err(format!("书城接口返回 code {}：{}", payload["code"], str_of(&payload["message"])));
+        }
+        Ok(payload)
+    }
+
     /// 本书可用的音色：真人主播在前，AI 朗读按官方推荐顺序；key 里带上类型，播放时据此走不同接口
     pub async fn audio_tones(&self, book_id: &str) -> R<Value> {
         let payload = self.audio_call("/bookapi/audio/toneinfo/", &[("book_id", book_id.to_string())]).await?;
