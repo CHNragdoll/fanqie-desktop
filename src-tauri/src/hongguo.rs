@@ -2,11 +2,14 @@
 //! 的匿名设备请求分集播放模型，解出各清晰度地址和 CENC 内容密钥。
 //! 流程、设备画像和解析规则移植自 beilunyang/openhongguo（Apache-2.0）。
 
+use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::sync::Arc;
 
 use serde_json::{json, Map, Value};
 use tokio::sync::Mutex;
 
+use crate::cenc;
 use crate::crypto::{sha512, tt_encrypt};
 use crate::util::{str_of, truthy, Req, R};
 
@@ -434,10 +437,242 @@ fn scramble(buf: &mut [u8], v2: bool) {
     }
 }
 
+// ------------------------------------------------------------------ 播放
+// 分集流是 CENC 加密的 MP4，网页播放器放不了。前端拿 drama:// 地址给 <video>，
+// 这里按 Range 回源取同一段字节、就地解密后返回，拖动进度也只取需要的那段。
+
+pub const SCHEME: &str = "drama";
+/// 一次 Range 响应最多给这么多字节，播放器会接着要下一段
+const CHUNK: u64 = 2 << 20;
+/// 地址没给过期时间时按这么久算（秒）
+const DEFAULT_TTL: u64 = 20 * 60;
+const CACHE_LIMIT: usize = 16;
+
+/// 一集一档清晰度的播放源
+struct Media {
+    url: String,
+    len: u64,
+    plan: cenc::Plan,
+    cipher: Option<aes::Aes128>,
+    expires: u64,
+}
+
+/// 分集 id → (播放信息, 有效期截止秒)
+static INFO: Mutex<Option<HashMap<String, (Value, u64)>>> = Mutex::const_new(None);
+/// "分集 id/清晰度" → 播放源
+static MEDIA: Mutex<Option<HashMap<String, Arc<Media>>>> = Mutex::const_new(None);
+
+fn now_s() -> u64 {
+    now_ms() / 1000
+}
+
+fn src(video_id: &str, definition: &str) -> String {
+    // Windows、Android 的 WebView 把自定义协议映射成 http://<协议>.localhost
+    if cfg!(any(windows, target_os = "android")) {
+        format!("http://{SCHEME}.localhost/{video_id}/{definition}")
+    } else {
+        format!("{SCHEME}://localhost/{video_id}/{definition}")
+    }
+}
+
+/// 播放信息，每档清晰度附上可直接交给 <video> 的 src
+pub async fn play(video_id: &str) -> R<Value> {
+    let mut info = play_info(video_id).await?;
+    let expires = info["expiresAt"].as_u64().unwrap_or(now_s() + DEFAULT_TTL).saturating_sub(60);
+    INFO.lock().await.get_or_insert_with(HashMap::new).insert(video_id.to_string(), (info.clone(), expires));
+    for s in info["streams"].as_array_mut().into_iter().flatten() {
+        s["src"] = json!(src(video_id, &str_of(&s["definition"])));
+    }
+    Ok(info)
+}
+
+async fn cached_info(video_id: &str) -> R<(Value, u64)> {
+    if let Some(hit) = INFO.lock().await.as_ref().and_then(|m| m.get(video_id)).filter(|(_, exp)| *exp > now_s()) {
+        return Ok(hit.clone());
+    }
+    play(video_id).await?;
+    INFO.lock().await.as_ref().and_then(|m| m.get(video_id)).cloned().ok_or_else(|| "播放信息缓存失败".into())
+}
+
+async fn forget(video_id: &str) {
+    if let Some(m) = INFO.lock().await.as_mut() {
+        m.remove(video_id);
+    }
+    if let Some(m) = MEDIA.lock().await.as_mut() {
+        m.retain(|k, _| !k.starts_with(&format!("{video_id}/")));
+    }
+}
+
+async fn media(video_id: &str, definition: &str) -> R<Arc<Media>> {
+    let id = format!("{video_id}/{definition}");
+    if let Some(m) = MEDIA.lock().await.as_ref().and_then(|m| m.get(&id)).filter(|m| m.expires > now_s()) {
+        return Ok(m.clone());
+    }
+    let (info, expires) = cached_info(video_id).await?;
+    let stream = info["streams"]
+        .as_array()
+        .and_then(|a| a.iter().find(|s| str_of(&s["definition"]) == definition))
+        .ok_or_else(|| format!("这一集没有 {definition} 清晰度"))?;
+    let url = str_of(&stream["url"]);
+    let key = str_of(&info["key"]);
+    let cipher = if key.is_empty() { None } else { Some(cenc::cipher(&key)?) };
+    let (len, plan) = load_plan(&url).await?;
+    if plan.encrypted() && cipher.is_none() {
+        return Err("视频是加密的，但播放信息里没有内容密钥".into());
+    }
+    let m = Arc::new(Media { url, len, plan, cipher, expires });
+    let mut cache = MEDIA.lock().await;
+    let cache = cache.get_or_insert_with(HashMap::new);
+    if cache.len() >= CACHE_LIMIT {
+        cache.clear();
+    }
+    cache.insert(id, m.clone());
+    Ok(m)
+}
+
+/// 取 [start, end] 字节，返回数据和文件总长
+async fn fetch_range(url: &str, start: u64, end: u64) -> R<(Vec<u8>, u64)> {
+    let res = Req::get(url).header("Range", format!("bytes={start}-{end}")).timeout(30).send().await?;
+    match res.status {
+        206 => {
+            let total = res
+                .headers
+                .get(reqwest::header::CONTENT_RANGE)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.rsplit('/').next()?.parse().ok())
+                .ok_or("视频 CDN 的 Content-Range 无效")?;
+            Ok((res.body, total))
+        }
+        // 不认 Range 时给的是整个文件
+        200 => {
+            let total = res.body.len() as u64;
+            let end = end.min(total.saturating_sub(1));
+            Ok((res.body.get(start as usize..=end as usize).unwrap_or_default().to_vec(), total))
+        }
+        s => Err(format!("视频 CDN 返回 HTTP {s}")),
+    }
+}
+
+/// 顺着顶层盒子找到 moov 并解析加密信息；短剧的 moov 都在文件头，通常一次就取到
+async fn load_plan(url: &str) -> R<(u64, cenc::Plan)> {
+    const HEAD: u64 = 512 << 10;
+    let (head, total) = fetch_range(url, 0, HEAD - 1).await?;
+    let mut at = 0u64;
+    while at + 8 <= total {
+        let in_head = |to: u64| to <= head.len() as u64;
+        let hdr = if in_head(at + 16) {
+            head[at as usize..at as usize + 16].to_vec()
+        } else {
+            fetch_range(url, at, (at + 15).min(total - 1)).await?.0
+        };
+        let (kind, _, size) = cenc::header(&hdr, 0, total - at)?;
+        if &kind == b"moov" {
+            let moov = if in_head(at + size) {
+                head[at as usize..(at + size) as usize].to_vec()
+            } else {
+                fetch_range(url, at, at + size - 1).await?.0
+            };
+            return Ok((total, cenc::Plan::parse(&moov, at)?));
+        }
+        at += size;
+    }
+    Err("视频文件里没有 moov".into())
+}
+
+/// 解析 Range 头，按 CHUNK 截断；None 表示区间不可满足
+fn parse_range(header: &str, total: u64) -> Option<(u64, u64)> {
+    let spec = header.trim().strip_prefix("bytes=")?.split(',').next()?.trim();
+    let (a, b) = spec.split_once('-')?;
+    let (start, end) = match (a.trim(), b.trim()) {
+        ("", n) => (total.saturating_sub(n.parse().ok()?), total.checked_sub(1)?),
+        (a, "") => (a.parse().ok()?, total.checked_sub(1)?),
+        (a, b) => (a.parse().ok()?, b.parse::<u64>().ok()?.min(total.checked_sub(1)?)),
+    };
+    (start <= end).then(|| (start, end.min(start + CHUNK - 1)))
+}
+
+type HttpResponse = tauri::http::Response<Vec<u8>>;
+
+/// drama:// 协议入口：路径是 /<分集 id>/<清晰度>
+pub async fn serve(req: tauri::http::Request<Vec<u8>>) -> HttpResponse {
+    respond(&req).await.unwrap_or_else(|e| {
+        crate::applog!("短剧播放源出错 {}：{e}", req.uri().path());
+        tauri::http::Response::builder()
+            .status(502)
+            .header("Content-Type", "text/plain; charset=utf-8")
+            .body(e.into_bytes())
+            .unwrap()
+    })
+}
+
+async fn respond(req: &tauri::http::Request<Vec<u8>>) -> R<HttpResponse> {
+    let (video_id, definition) = req.uri().path().trim_matches('/').split_once('/').ok_or("播放地址无效")?;
+    let range = req.headers().get("range").and_then(|v| v.to_str().ok()).map(str::to_string);
+    let head_only = req.method() == tauri::http::Method::HEAD;
+    for retry in [false, true] {
+        let m = media(video_id, definition).await?;
+        let (start, end) = match &range {
+            Some(h) => match parse_range(h, m.len) {
+                Some(r) => r,
+                None => {
+                    return Ok(tauri::http::Response::builder()
+                        .status(416)
+                        .header("Content-Range", format!("bytes */{}", m.len))
+                        .body(vec![])
+                        .unwrap())
+                }
+            },
+            None => (0, m.len.saturating_sub(1)),
+        };
+        let builder = tauri::http::Response::builder()
+            .header("Content-Type", "video/mp4")
+            .header("Accept-Ranges", "bytes")
+            // 页面与 drama:// 不同源；带上它，<video crossorigin> 画到 canvas 后才能读像素（氛围光取亮度）
+            .header("Access-Control-Allow-Origin", "*")
+            .header("Content-Length", (end + 1 - start).to_string());
+        let builder = if range.is_some() {
+            builder.status(206).header("Content-Range", format!("bytes {start}-{end}/{}", m.len))
+        } else {
+            builder.status(200)
+        };
+        if head_only {
+            return Ok(builder.body(vec![]).unwrap());
+        }
+        match fetch_range(&m.url, start, end).await {
+            Ok((mut buf, _)) => {
+                if let Some(c) = &m.cipher {
+                    m.plan.apply(c, start, &mut buf);
+                }
+                return Ok(builder.body(buf).unwrap());
+            }
+            // 地址过期或节点失效：丢掉缓存，重新取一次播放信息再试
+            Err(e) if !retry => crate::applog!("短剧回源失败，换新地址重试：{e}"),
+            Err(e) => return Err(e),
+        }
+        forget(video_id).await;
+    }
+    unreachable!()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn 解析_range_并按块截断() {
+        assert_eq!(parse_range("bytes=0-1", 100), Some((0, 1)));
+        assert_eq!(parse_range("bytes=10-", 100), Some((10, 99)));
+        assert_eq!(parse_range("bytes=-30", 100), Some((70, 99)));
+        assert_eq!(parse_range("bytes=90-500", 100), Some((90, 99)));
+        assert_eq!(parse_range("bytes=5-9, 20-30", 100), Some((5, 9)));
+        assert_eq!(parse_range("bytes=0-", 10 * CHUNK), Some((0, CHUNK - 1)));
+        assert_eq!(parse_range("bytes=100-", 100), None);
+        assert_eq!(parse_range("bytes=9-3", 100), None);
+        assert_eq!(parse_range("items=0-1", 100), None);
+        assert_eq!(parse_range("bytes=0-", 0), None);
+    }
+
+    /// 线上实测向量：剧集 7690184933037329432 第 7690261304497458201 集（取自 openhongguo）
     #[test]
     fn 内容密钥与线上分集一致() {
         let (key, version) = content_key("nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ==").unwrap();
