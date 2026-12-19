@@ -35,8 +35,12 @@ export const native: NativeAPI = {
   audioPlayInfo: (itemId, toneId) => call('audio_play_info', { itemId, toneId }),
   audioTimepoints: (bookId, itemId, toneId) => call('audio_timepoints', { bookId, itemId, toneId }),
   audioNarration: (bookId, itemId, abookId) => call('audio_narration', { bookId, itemId, abookId }),
+  dramaPlayInfo: (videoId) => call('drama_play_info', { videoId }),
+  dramaDanmaku: (seriesId, videoId, startMs, durationMs, cursor) =>
+    call('drama_danmaku', { seriesId, videoId, startMs: Math.round(startMs), durationMs: Math.round(durationMs), cursor }),
   dramaRank: (content, board, offset, session, seen) => call('drama_rank', { content, board, offset, session, seen }),
   dramaSearch: (query, offset) => call('drama_search', { query, offset }),
+  dramaSeries: (seriesId) => call('drama_series', { seriesId }),
   categories: () => call('api_categories'),
   ranking: (rankId, page) => call('api_ranking', { rankId, page }),
   rankBoards: () => call('api_rank_boards'),
