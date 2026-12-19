@@ -1,4 +1,4 @@
-import type { ReaderFontId, ReaderSettings, ReaderThemeId, ReadingMode } from '@/types';
+import type { ComicImage, ComicMode, ReaderFontId, ReaderSettings, ReaderThemeId, ReadingMode } from '@/types';
 
 export const FONT_SIZE = { min: 14, max: 28 };
 
@@ -34,10 +34,37 @@ export const PAGE_WIDTHS = [
 
 /** 漫画单独的宽度：条漫按正文宽度铺开时一格比一屏还高，默认缩到一格一屏 */
 export const COMIC_WIDTHS = [
-  { value: 0, label: '适应屏高' },
+  { value: 0, label: '自动' },
   { value: 480, label: '窄' },
   { value: 600, label: '中' },
   { value: 720, label: '宽' },
+  { value: 960, label: '超宽' },
+];
+
+/** 漫画的看法：条漫连续滚动；页漫一次一页，或像摊开的书一样两页并排 */
+export const COMIC_MODES: { value: ComicMode; label: string }[] = [
+  { value: 'scroll', label: '条漫' },
+  { value: 'single', label: '单页' },
+  { value: 'double', label: '双页' },
+];
+
+/** 这一话是不是条漫切片：把一条长卷按手机屏高切开的图，多数又瘦又高，或者每张等高、只有最后一张是切剩的一截。
+ *  按页画的漫画每页一样大，比例接近 2:3 */
+export function isStripComic(images: ComicImage[]): boolean {
+  const sized = images.filter((im) => im.width > 0 && im.height > 0);
+  if (sized.length < 2) return false;
+  const tall = sized.filter((im) => im.height >= im.width * 1.6).length;
+  if (tall * 2 > sized.length) return true;
+  const [first] = sized;
+  const last = sized[sized.length - 1];
+  return sized.length > 2
+    && sized.slice(0, -1).every((im) => im.width === first.width && im.height === first.height)
+    && last.width === first.width && last.height < first.height * 0.95;
+}
+
+export const COMIC_DIRS = [
+  { value: 'ltr', label: '从左往右' },
+  { value: 'rtl', label: '从右往左' },
 ];
 
 export const FONTS: { value: ReaderFontId; label: string; css: string }[] = [
@@ -78,6 +105,8 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
   lineHeight: 1.8,
   pageWidth: 720,
   comicWidth: 0,
+  comicMode: 'scroll',
+  comicRtl: false,
   theme: 'auto',
   fontFamily: 'serif',
   readingMode: 'scroll',
@@ -97,6 +126,8 @@ export function normalizeSettings(raw: Partial<Record<keyof ReaderSettings, unkn
     lineHeight: pick(LINE_HEIGHTS, raw?.lineHeight, d.lineHeight),
     pageWidth: pick(PAGE_WIDTHS, raw?.pageWidth, d.pageWidth),
     comicWidth: pick(COMIC_WIDTHS, raw?.comicWidth, d.comicWidth),
+    comicMode: pick(COMIC_MODES, raw?.comicMode, d.comicMode),
+    comicRtl: typeof raw?.comicRtl === 'boolean' ? raw.comicRtl : d.comicRtl,
     theme: pick(THEMES, raw?.theme, d.theme),
     fontFamily: typeof raw?.fontFamily === 'string' && raw.fontFamily.startsWith(CUSTOM_FONT_PREFIX)
       ? (raw.fontFamily as ReaderFontId)

@@ -39,6 +39,8 @@ export const native: NativeAPI = {
   ranking: (rankId, page) => call('api_ranking', { rankId, page }),
   rankBoards: () => call('api_rank_boards'),
   rankBoard: (id) => call('api_rank_board', { id }),
+  channel: (tabType) => call('api_channel', { tabType }),
+  channelRank: (tabType, cellId, algo) => call('api_channel_rank', { tabType, cellId, algo }),
 
   getBookshelf: () => call('store_get_bookshelf'),
   addToBookshelf: (item) => call('store_add_to_bookshelf', { item }),

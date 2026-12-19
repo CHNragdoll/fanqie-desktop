@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ReloadOutlined, SyncOutlined } from '@ant-design/icons';
-import { Dropdown, type MenuProps } from 'antd';
+import { Dropdown, Segmented, type MenuProps } from 'antd';
 import { useBookshelf } from '@/stores/bookshelf';
 import { useShelfGroups } from '@/stores/shelfGroups';
 import { useAccount } from '@/stores/account';
@@ -17,6 +17,14 @@ const TABS = [
   { key: 'offline', label: '离线' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
+
+// 书架按类型筛：'' 全部，其余按 book.comic 区分
+const KINDS = [
+  { value: '', label: '全部' },
+  { value: 'novel', label: '小说' },
+  { value: 'comic', label: '漫画' },
+] as const;
+type Kind = (typeof KINDS)[number]['value'];
 
 // 历史缓存在本地，进页面先出上次的结果再后台更新，不用每次白等几秒
 const HIST_CACHE_KEY = 'fanqie.history.v1';
@@ -98,8 +106,17 @@ export default function Bookshelf() {
   // 选中的分组也放在 URL 里；分组被删了就回到「全部」
   const groupParam = params.get('group') ?? '';
   const group = groupParam === UNGROUPED || shelfGroups.groups.some((g) => g.id === groupParam) ? groupParam : '';
-  const setGroup = (next: string) => setParams(next ? { group: next } : {}, { replace: true });
-  const shown = group ? items.filter((i) => (shelfGroups.books[i.book.id] || UNGROUPED) === group) : items;
+  const kind: Kind = KINDS.find((k) => k.value === params.get('kind'))?.value ?? '';
+  // 类型和分组各占一个 URL 参数，改一个保留另一个
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const setGroup = (next: string) => setParam('group', next);
+  const kindItems = kind ? items.filter((i) => !!i.book.comic === (kind === 'comic')) : items;
+  const shown = group ? kindItems.filter((i) => (shelfGroups.books[i.book.id] || UNGROUPED) === group) : kindItems;
 
   // 书籍卡片的右键菜单：移到分组、移出书架
   const cardMenu = (bookId: string): MenuProps => {
@@ -199,6 +216,18 @@ export default function Bookshelf() {
           {!!tabCount[t.key] && <span className="tab-count">{tabCount[t.key]}</span>}
         </button>
       ))}
+      {tab === 'shelf' && items.length > 0 && (
+        <Segmented
+          className="shelf-kind"
+          size="small"
+          value={kind}
+          onChange={(v) => setParam('kind', v as Kind)}
+          options={KINDS.map((k) => ({
+            value: k.value,
+            label: k.value ? `${k.label} ${items.filter((i) => !!i.book.comic === (k.value === 'comic')).length}` : k.label,
+          }))}
+        />
+      )}
     </div>
   );
 
@@ -415,7 +444,7 @@ export default function Bookshelf() {
         )}
       </div>
       {tabs}
-      {!loading && items.length > 0 && <GroupBar items={items} active={group} onSelect={setGroup} ask={askName} />}
+      {!loading && items.length > 0 && <GroupBar items={kindItems} active={group} onSelect={setGroup} ask={askName} />}
       {nameModal}
 
       {loading ? (
@@ -424,6 +453,10 @@ export default function Bookshelf() {
         <div className="empty-state">
           <p>书架空空如也</p>
           <p>去发现或搜索页面添加喜欢的书籍吧</p>
+        </div>
+      ) : kindItems.length === 0 ? (
+        <div className="empty-state">
+          <p>书架上还没有{kind === 'comic' ? '漫画' : '小说'}</p>
         </div>
       ) : shown.length === 0 ? (
         <div className="empty-state">

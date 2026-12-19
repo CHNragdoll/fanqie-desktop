@@ -6,7 +6,7 @@ import { useAccount } from '@/stores/account';
 import { ConfigProvider, Popover, Slider, message } from 'antd';
 import {
   CustomerServiceOutlined, FullscreenExitOutlined, FullscreenOutlined, InfoCircleOutlined,
-  StarFilled, StarOutlined, UnorderedListOutlined,
+  SettingOutlined, StarFilled, StarOutlined, UnorderedListOutlined,
 } from '@ant-design/icons';
 import type { Bookmark, Chapter } from '@/types';
 import * as api from '@/services/api';
@@ -14,14 +14,17 @@ import { loadCatalog } from '@/services/catalog';
 import CommentDrawer from '@/components/CommentDrawer';
 import SettingsPanel from '@/components/Reader/SettingsPanel';
 import TocDrawer from '@/components/Reader/TocDrawer';
+import BookInfoDrawer from '@/components/Reader/BookInfoDrawer';
 import AudioBar from '@/components/Reader/AudioBar';
-import { fontStackOf } from '@/components/Reader/options';
+import { COMIC_MODES, COMIC_WIDTHS, fontStackOf, isStripComic } from '@/components/Reader/options';
 import { useFonts } from '@/stores/fonts';
 import { splitParagraphs } from '@/components/Reader/text';
 import { BookmarkIcon } from '@/components/Reader/BookmarkIcon';
 import SearchBar, { focusSearch } from '@/components/Reader/SearchBar';
 import SegmentView, { type CommentPara } from '@/components/Reader/SegmentView';
 import PagedView, { type PagedHandle, type PagedTarget } from '@/components/Reader/PagedView';
+import ComicPagedView, { type ComicPagedHandle } from '@/components/Reader/ComicPagedView';
+import ComicBar from '@/components/Reader/ComicBar';
 import { useTheme, antdConfig } from '@/stores/theme';
 
 // macOS 隐藏式标题栏的红绿灯压在阅读页左上角，工具栏要让开
@@ -38,6 +41,7 @@ export default function Reader() {
   const [commentCh, setCommentCh] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   // 沉浸模式：往下读时收起工具栏，往上滚或鼠标移到上下边缘时出现
   const [chromeVisible, setChromeVisible] = useState(true);
   const [fullScreen, setFullScreen] = useState(false);
@@ -50,10 +54,11 @@ export default function Reader() {
   // 翻页模式的页码，用于右下角进度
   const [pageInfo, setPageInfo] = useState({ page: 0, count: 1 });
   const pagedRef = useRef<PagedHandle>(null);
+  const comicRef = useRef<ComicPagedHandle>(null);
 
   const {
-    chapters, segments, currentId, settings,
-    loadChapters, openAt, retry, setCurrent, addCommentCount, loadSettings,
+    chapters, segments, currentId, settings, bookId: loadedBookId,
+    loadChapters, openAt, retry, setCurrent, addCommentCount, loadSettings, updateSettings,
   } = useReader();
   const fontsReady = useFonts((s) => s.ready);
   const loggedIn = useAccount((s) => !!s.user);
@@ -64,9 +69,32 @@ export default function Reader() {
   // 当前位置（章 id:段号），书签按钮据此高亮。字符串相同时 setState 不会重渲染
   const [posKey, setPosKey] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  // 漫画是竖向长条图，翻页模式按页高缩图反而看不清，一律按滚动看
-  const comic = segments.some((g) => g.images.length > 0);
+  // 是不是漫画要等正文到了才知道（章节带图片）；认出来以后这本书一直按漫画显示，
+  // 换话重置章节流的那一瞬间不会闪回小说的版式和配色。在架的书直接用书架上的标记，打开时就是漫画界面
+  const comicBook = useRef<{ id: string; comic: boolean; strip?: boolean }>({ id: '', comic: false });
+  if (comicBook.current.id !== bookId) {
+    comicBook.current = { id: bookId || '', comic: !!useBookshelf.getState().items.find((i) => i.book.id === bookId)?.book.comic };
+  }
+  // 图片到了再看它是条漫切片还是按页画的，同样只认一次
+  const firstImages = loadedBookId === bookId ? segments.find((g) => g.images.length > 0)?.images : undefined;
+  if (firstImages) {
+    comicBook.current.comic = true;
+    comicBook.current.strip ??= isStripComic(firstImages);
+  }
+  const comic = comicBook.current.comic;
   const paged = settings.readingMode === 'page' && !comic;
+  // 只有按页画的漫画能换单页 / 双页。条漫切片是把长卷按屏切开的，分页看会把格子拦腰切断，固定连续滚动；
+  // 还没见到图片、分不清是哪种时也先按连续滚动显示
+  const comicModes = comicBook.current.strip === false;
+  const comicMode = comicModes ? settings.comicMode : 'scroll';
+  // 页漫：一次一页或两页；条漫走下面的滚动章节流
+  const comicPaged = comic && comicMode !== 'scroll';
+  // 不走滚动章节流、只显示当前章的两种视图：小说翻页和页漫
+  const flip = paged || comicPaged;
+  // 漫画：拖本话进度条时工具栏不收起；鼠标停一会儿连指针一起隐藏
+  const [scrubbing, setScrubbing] = useState(false);
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef<number>();
 
   const updateProgress = useBookshelf((s) => s.updateProgress);
   const savePosition = useBookshelf((s) => s.savePosition);
@@ -163,10 +191,10 @@ export default function Reader() {
   // 切换滚动 / 翻页：按当前读到的段落重新打开。必须在渲染时就记下位置——
   // 新模式的视图先挂载，会把 posRef 改写成它的第一页 / 视口顶部。
   // 还没定位过（刚打开、设置刚读到）就交给新模式去消费待恢复的位置
-  const modeRef = useRef(paged);
+  const modeRef = useRef(flip);
   const switchRef = useRef<PagedTarget | null>(null);
-  if (modeRef.current !== paged) {
-    modeRef.current = paged;
+  if (modeRef.current !== flip) {
+    modeRef.current = flip;
     const pos = posRef.current;
     if (!pendingRef.current && pos) {
       switchRef.current = { chapterId: pos.ch, para: pos.para };
@@ -175,23 +203,53 @@ export default function Reader() {
     }
   }
   useEffect(() => {
-    setChromeVisible(!paged);
+    // 漫画的工具栏先露一下，鼠标不动自己收起
+    setChromeVisible(comic || !paged);
     const t = switchRef.current;
     switchRef.current = null;
-    if (!t || paged) return;
+    if (!t || flip) return;
     const ch = useReader.getState().chapters.find((c) => c.id === t.chapterId);
     if (ch) jump(ch, t.para);
-  }, [paged, jump]);
+  }, [flip, jump]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** 漫画：鼠标是不是正停在工具栏上，这时不自动收起 */
+  const onChrome = () => !!containerRef.current?.querySelector('.reader-header:hover, .comic-bar:hover');
+  const hideChrome = () => {
+    if (!onChrome()) setChromeVisible(false);
+  };
+  /** 漫画：鼠标动了就显示指针，停 2.5 秒后连同工具栏一起隐藏 */
+  const wake = () => {
+    setIdle(false);
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => {
+      if (onChrome()) return;
+      setIdle(true);
+      setChromeVisible(false);
+    }, 2500);
+  };
+  /** 漫画：点一下画面切换工具栏 */
+  const toggleChrome = () => {
+    setChromeVisible((v) => !v);
+    wake();
+  };
+  useEffect(() => {
+    if (!comic) return;
+    wake();
+    return () => {
+      window.clearTimeout(idleTimer.current);
+      setIdle(false);
+    };
+  }, [comic]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 翻页模式只渲染当前章，但前后章都要先加载好，翻过章首章末时没有等待
   useEffect(() => {
-    if (!paged) return;
+    if (!flip) return;
     const s = useReader.getState();
     const i = s.segments.findIndex((g) => g.chapter.id === s.currentId);
     if (i < 0) return;
     if (i === s.segments.length - 1) s.appendNext();
     if (i === 0) useReader.getState().prependPrev();
-  }, [paged, segments, currentId]);
+  }, [flip, segments, currentId]);
 
   useEffect(() => {
     if (bookId) api.getBookmarks(bookId).then(setBookmarks);
@@ -342,7 +400,12 @@ export default function Reader() {
     const delta = st - lastTopRef.current;
     lastTopRef.current = st;
     // 章首、往回滚、滚到流的尽头时显示
-    if (st < 24 || delta < -4 || st >= body.scrollHeight - body.clientHeight - 2) setChromeVisible(true);
+    const edge = st < 24 || st >= body.scrollHeight - body.clientHeight - 2;
+    // 漫画往回滚一点是常事，不弹工具栏；要用就把鼠标移到上下边缘或点一下画面
+    if (comic) {
+      if (edge) setChromeVisible(true);
+      else if (Math.abs(delta) > 4) hideChrome();
+    } else if (edge || delta < -4) setChromeVisible(true);
     else if (delta > 4) setChromeVisible(false);
     track();
     grow();
@@ -355,7 +418,10 @@ export default function Reader() {
   const turnChapter = (delta: number, toLast = false) => {
     const { chapters: list, currentId: cur, segments: segs } = useReader.getState();
     const target = list[list.findIndex((c) => c.id === cur) + delta];
-    if (!target) return;
+    if (!target) {
+      if (comic && list.length) message.info(delta > 0 ? '已经是最后一话' : '已经是第一话');
+      return;
+    }
     const goal: PagedTarget = { chapterId: target.id, para: 0, ...(toLast && { edge: 'last' as const }) };
     if (segs.some((g) => g.chapter.id === target.id)) {
       pendingRef.current = goal;
@@ -376,16 +442,25 @@ export default function Reader() {
 
   /** 跳到前后章的章首：已经在流里就直接滚过去，否则重置章节流 */
   const goChapter = (delta: number) => {
-    if (paged) return turnChapter(delta);
+    if (flip) return turnChapter(delta);
     const body = bodyRef.current;
     const { chapters: list, currentId: cur, segments: segs } = useReader.getState();
     const target = list[list.findIndex((c) => c.id === cur) + delta];
+    if (!target && comic && list.length) message.info(delta > 0 ? '已经是最后一话' : '已经是第一话');
     if (!body || !target) return;
     const el = segs.some((g) => g.chapter.id === target.id && g.status === 'ready')
       ? body.querySelector<HTMLElement>(`[data-seg="${CSS.escape(target.id)}"]`)
       : null;
     if (el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top;
     else jump(target);
+  };
+
+  /** 漫画：跳到本话的第几格 */
+  const seekComic = (index: number) => {
+    if (comicPaged) return comicRef.current?.goTo(index);
+    const body = bodyRef.current;
+    const el = body?.querySelector<HTMLElement>(`[data-seg="${CSS.escape(currentId)}"] .reader-comic[data-para="${index}"]`);
+    if (body && el) body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top;
   };
 
   useEffect(() => {
@@ -417,6 +492,45 @@ export default function Reader() {
       if (e.key === 't' || e.key === 'T') {
         setSettingsOpen(false);
         setTocOpen(true);
+        return;
+      }
+      if (comic) {
+        switch (e.key) {
+          case '[': return goChapter(-1);
+          case ']': return goChapter(1);
+          case 'm':
+          case 'M': {
+            if (!comicModes) return;
+            const i = COMIC_MODES.findIndex((m) => m.value === comicMode);
+            updateSettings({ comicMode: COMIC_MODES[(i + 1) % COMIC_MODES.length].value });
+            return;
+          }
+        }
+      }
+      // 页漫：左右键跟着阅读方向走（日漫顺序下左键是下一页），其余都按先后顺序翻
+      if (comicPaged) {
+        const turn = (dir: 1 | -1) => {
+          e.preventDefault();
+          if (dir > 0) comicRef.current?.next();
+          else comicRef.current?.prev();
+        };
+        switch (e.key) {
+          case 'ArrowRight': return turn(settings.comicRtl ? -1 : 1);
+          case 'ArrowLeft': return turn(settings.comicRtl ? 1 : -1);
+          case 'ArrowDown':
+          case 'PageDown': return turn(1);
+          case 'ArrowUp':
+          case 'PageUp': return turn(-1);
+          case ' ': return turn(e.shiftKey ? -1 : 1);
+          case 'Home': e.preventDefault(); return seekComic(0);
+          case 'End': e.preventDefault(); return seekComic(Infinity);
+        }
+        return;
+      }
+      // 条漫：加减号在几档宽度之间换
+      if (comic && (e.key === '+' || e.key === '=' || e.key === '-')) {
+        const i = COMIC_WIDTHS.findIndex((w) => w.value === settings.comicWidth) + (e.key === '-' ? -1 : 1);
+        if (COMIC_WIDTHS[i]) updateSettings({ comicWidth: COMIC_WIDTHS[i].value });
         return;
       }
       // 翻页模式：左右、上下、空格、PageUp/PageDown 都是翻页
@@ -485,15 +599,24 @@ export default function Reader() {
   // 阅读主题只作用于阅读页；antd 浮层（Aa 面板、抽屉）挂在容器内，才能拿到同一套颜色变量
   // 漫画整页固定用夜间配色（顶栏、底栏、弹层一起），不跟随阅读主题
   const readerDark = comic || settings.theme === 'night' || settings.theme === 'ink' || (settings.theme === 'auto' && appDark);
-  const showChrome = chromeVisible || settingsOpen || tocOpen || preview !== null;
+  const showChrome = chromeVisible || settingsOpen || tocOpen || preview !== null || scrubbing;
   const curIdx = chapters.findIndex((c) => c.id === currentId);
   const curChapter = chapters[curIdx];
-  const curReady = segments.some((g) => g.chapter.id === currentId && g.status === 'ready');
+  const curSeg = segments.find((g) => g.chapter.id === currentId);
+  const curReady = curSeg?.status === 'ready';
+  // 漫画：本话读到第几格（视口顶部 / 当前页的第一格）
+  const comicCount = curSeg?.images.length || 0;
+  // 页漫：下一话开头的两张图提前取好
+  const nextImages = useMemo(
+    () => (curSeg && segments[segments.indexOf(curSeg) + 1]?.images.slice(0, 2).map((im) => im.url)) || [],
+    [segments, curSeg],
+  );
+  const comicIdx = posKey.startsWith(`${currentId}:`) ? Math.min(Number(posKey.slice(currentId.length + 1)) || 0, Math.max(0, comicCount - 1)) : 0;
 
   return (
     <ConfigProvider theme={antdConfig(readerDark)} getPopupContainer={() => containerRef.current || document.body}>
       <div
-        className={`reader-container${listenFrom ? ' listening' : ''}`}
+        className={`reader-container${listenFrom ? ' listening' : ''}${comic ? ' comic' : ''}${comic && idle && !showChrome ? ' idle' : ''}`}
         ref={containerRef}
         data-reader-theme={comic ? 'night' : settings.theme === 'auto' ? undefined : settings.theme}
         style={{
@@ -502,10 +625,11 @@ export default function Reader() {
         }}
         onMouseMove={(e) => {
           if (e.clientY < 72 || e.clientY > window.innerHeight - 72) setChromeVisible(true);
+          if (comic) wake();
         }}
       >
         <div
-          className={`reader-header${showChrome ? '' : ' hidden'}`}
+          className={`reader-header${showChrome ? '' : ' hidden'}${comic ? ' comic' : ''}`}
           data-tauri-drag-region
           style={isMac && !fullScreen ? { paddingLeft: 88 } : undefined}
         >
@@ -530,9 +654,9 @@ export default function Reader() {
               {inShelf ? <StarFilled /> : <StarOutlined />}
             </button>
             <button
-              className="reader-tool"
+              className={`reader-tool${infoOpen ? ' active' : ''}`}
               title="书籍详情"
-              onClick={() => bookId && nav(`/book/${bookId}`)}
+              onClick={() => setInfoOpen((v) => !v)}
             >
               <InfoCircleOutlined />
             </button>
@@ -569,19 +693,37 @@ export default function Reader() {
               {fullScreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
             </button>
             <Popover
-              content={<SettingsPanel comic={comic} />}
+              content={<SettingsPanel comic={comic} comicModes={comicModes} />}
               trigger="click"
               placement="bottomRight"
               arrow={false}
               open={settingsOpen}
               onOpenChange={setSettingsOpen}
             >
-              <button className="reader-tool reader-aa" title="阅读设置">Aa</button>
+              {comic
+                ? <button className="reader-tool" title="阅读设置"><SettingOutlined /></button>
+                : <button className="reader-tool reader-aa" title="阅读设置">Aa</button>}
             </Popover>
           </div>
         </div>
 
-        {paged && segments.length > 0 ? (
+        {comicPaged && segments.length > 0 ? (
+          <ComicPagedView
+            ref={comicRef}
+            seg={curSeg}
+            double={comicMode === 'double'}
+            rtl={settings.comicRtl}
+            loggedIn={loggedIn}
+            onRetry={retry}
+            onLogin={openLogin}
+            pending={pendingRef}
+            onPosition={onPagedPosition}
+            onEdge={(dir) => turnChapter(dir, dir < 0)}
+            onTurn={hideChrome}
+            onToggleChrome={toggleChrome}
+            preload={nextImages}
+          />
+        ) : paged && segments.length > 0 ? (
           <PagedView
             ref={pagedRef}
             seg={segments.find((g) => g.chapter.id === currentId)}
@@ -605,7 +747,14 @@ export default function Reader() {
             onStartListen={listenFrom ? startListenFrom : undefined}
           />
         ) : (
-        <div className={`reader-body${comic ? ' comic' : ''}`} ref={bodyRef} onScroll={onScroll}>
+        <div
+          className={`reader-body${comic ? ' comic' : ''}`}
+          ref={bodyRef}
+          onScroll={onScroll}
+          onClick={comic ? (e) => {
+            if (!(e.target as HTMLElement).closest('button, a')) toggleChrome();
+          } : undefined}
+        >
           {segments.length === 0 ? (
             <div className="loading">加载中...</div>
           ) : (
@@ -637,14 +786,39 @@ export default function Reader() {
         </div>
         )}
 
-        {curIdx >= 0 && curReady && (
+        {curIdx >= 0 && curReady && (comic ? (
+          <>
+            {/* 工具栏收起后只留一个页码和贴底的细进度线 */}
+            <div className={`reader-progress comic${showChrome ? ' hidden' : ''}`}>{comicIdx + 1} / {comicCount}</div>
+            <div
+              className="comic-hairline"
+              style={{ width: `${(comicPaged ? (comicIdx + 1) / Math.max(1, comicCount) : progress) * 100}%` }}
+            />
+          </>
+        ) : (
           <div className="reader-progress">
             第 {curIdx + 1}/{chapters.length} 章 · 本章 {paged
               ? `${pageInfo.page + 1}/${pageInfo.count} 页`
               : `${Math.round(progress * 100)}%`}
           </div>
-        )}
+        ))}
 
+        {comic ? (
+          <ComicBar
+            visible={showChrome}
+            images={curSeg?.images || []}
+            index={comicIdx}
+            chapterNo={curIdx + 1}
+            chapterCount={chapters.length}
+            mode={comicMode}
+            rtl={comicPaged && settings.comicRtl}
+            onMode={comicModes ? (mode) => updateSettings({ comicMode: mode }) : undefined}
+            onSeek={seekComic}
+            onScrubbing={setScrubbing}
+            onChapter={goChapter}
+            onToc={() => setTocOpen(true)}
+          />
+        ) : (
         <div className={`reader-nav${showChrome ? '' : ' hidden'}`}>
           <button onClick={() => setTocOpen(true)}>目录</button>
           <button onClick={() => goChapter(-1)} disabled={curIdx <= 0}>上一章</button>
@@ -663,6 +837,7 @@ export default function Reader() {
           />
           <button onClick={() => goChapter(1)} disabled={curIdx < 0 || curIdx >= chapters.length - 1}>下一章</button>
         </div>
+        )}
 
         {searchOpen && (
           <SearchBar
@@ -725,6 +900,18 @@ export default function Reader() {
           onRemoveBookmark={removeBookmark}
           topInset={isMac && !fullScreen}
         />
+
+        {bookId && (
+          <BookInfoDrawer
+            open={infoOpen}
+            onClose={() => setInfoOpen(false)}
+            bookId={bookId}
+            chapterCount={chapters.length}
+            inShelf={inShelf}
+            onToggleShelf={toggleShelf}
+            topInset={isMac && !fullScreen}
+          />
+        )}
 
         {bookId && (commentCh || currentId) && (
           <CommentDrawer

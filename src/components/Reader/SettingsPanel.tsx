@@ -4,7 +4,7 @@ import { CloseOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons';
 import { useReader } from '@/stores/reader';
 import { useFonts } from '@/stores/fonts';
 import type { ReaderFontId } from '@/types';
-import { COMIC_WIDTHS, CUSTOM_FONT_PREFIX, FONT_SIZE, FONTS, INDENTS, LINE_HEIGHTS, PARA_SPACINGS, PAGE_WIDTHS, READING_MODES, THEMES } from './options';
+import { COMIC_DIRS, COMIC_MODES, COMIC_WIDTHS, CUSTOM_FONT_PREFIX, FONT_SIZE, FONTS, INDENTS, LINE_HEIGHTS, PARA_SPACINGS, PAGE_WIDTHS, READING_MODES, THEMES } from './options';
 
 function Seg<T extends string | number>({ options, value, onChange }: {
   options: { value: T; label: string }[];
@@ -22,10 +22,16 @@ function Seg<T extends string | number>({ options, value, onChange }: {
   );
 }
 
-/** 「Aa」浮层：翻页方式、字号、行高、段距、缩进、宽度、字体（可导入）、主题，改动立即生效。漫画固定夜间配色，只有宽度有用 */
-export default function SettingsPanel({ comic = false }: { comic?: boolean }) {
+/** 「Aa」浮层：翻页方式、字号、行高、段距、缩进、宽度、字体（可导入）、主题，改动立即生效。
+ *  漫画固定夜间配色，换成自己的几项：看法（条漫 / 单页 / 双页）、条漫宽度、页漫的翻页方向 */
+export default function SettingsPanel({ comic = false, comicModes = false }: {
+  comic?: boolean;
+  /** 这本漫画能不能换单页 / 双页：只有按页画的可以，条漫切片固定连续滚动，面板里不出现模式和方向 */
+  comicModes?: boolean;
+}) {
   const { settings, updateSettings } = useReader();
   const { fontSize } = settings;
+  const comicMode = comicModes ? settings.comicMode : 'scroll';
   const fonts = useFonts();
 
   useEffect(() => {
@@ -92,6 +98,22 @@ export default function SettingsPanel({ comic = false }: { comic?: boolean }) {
         />
       </div>
       </>)}
+      {comic && comicModes && (
+        <div className="rs-row">
+          <span className="rs-label">模式</span>
+          <Seg options={COMIC_MODES} value={settings.comicMode} onChange={(mode) => updateSettings({ comicMode: mode })} />
+        </div>
+      )}
+      {comic && comicMode !== 'scroll' ? (
+        <div className="rs-row">
+          <span className="rs-label">方向</span>
+          <Seg
+            options={COMIC_DIRS}
+            value={settings.comicRtl ? 'rtl' : 'ltr'}
+            onChange={(v) => updateSettings({ comicRtl: v === 'rtl' })}
+          />
+        </div>
+      ) : (
       <div className="rs-row">
         <span className="rs-label">宽度</span>
         {comic ? (
@@ -100,6 +122,18 @@ export default function SettingsPanel({ comic = false }: { comic?: boolean }) {
           <Seg options={PAGE_WIDTHS} value={settings.pageWidth} onChange={(pageWidth) => updateSettings({ pageWidth })} />
         )}
       </div>
+      )}
+      {comic && (
+        <dl className="rs-keys">
+          {(comicMode === 'scroll' ? [
+            ['空格', '下翻一屏'], ['← →', '上 / 下一话'], ['+ −', '调宽度'],
+          ] : [
+            ['← → 空格', '翻页'], ['Home End', '首 / 末页'], ['[ ]', '上 / 下一话'],
+          ]).concat(comicModes ? [['M', '换模式']] : [], [['F', '全屏'], ['T', '目录'], ['B', '书签']]).map(([k, v]) => (
+            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      )}
       {!comic && (
         <div className="rs-row">
           <span className="rs-label">字体</span>

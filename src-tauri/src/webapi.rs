@@ -84,6 +84,8 @@ pub(crate) fn normalize_web_book(raw: &Value) -> Option<Value> {
         "wordCount": or(&[&raw["wordNumber"], &raw["word_number"], &raw["word_count"], &json!(0)]).clone(),
         "status": if status_ongoing { "连载中" } else { "已完结" },
         "latestChapter": str_of(or(&[&raw["lastChapterTitle"], &raw["last_chapter_title"], &Value::Null])),
+        // genre 为 1 的是漫画，0 是小说
+        "comic": str_of(&raw["genre"]) == "1",
     }))
 }
 

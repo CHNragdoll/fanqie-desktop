@@ -11,6 +11,8 @@ export interface Book {
   latestChapter: string;
   /** App 榜单里带的「xx 人在读」原始数，网页接口没有这个字段 */
   readCount?: number;
+  /** 漫画（番茄接口 genre 为 1）；旧数据没有这个字段，按小说算 */
+  comic?: boolean;
 }
 
 /** 首页榜单目录项（tab 用，不含书） */
@@ -28,6 +30,14 @@ export interface RankBoardResult {
   books: Book[];
   total: number;
   hasMore: boolean;
+}
+
+/** 书城频道（经典、漫画等）里的一个版块；ranks 非空时是可切子榜的排行榜 */
+export interface ChannelSection {
+  id: string;
+  name: string;
+  ranks: { algo: number; name: string }[];
+  books: Book[];
 }
 
 /** 章节信息 */
@@ -108,12 +118,18 @@ export interface Bookmark {
   createdAt: number;
 }
 
+export type ComicMode = 'scroll' | 'single' | 'double';
+
 export interface ReaderSettings {
   fontSize: number;
   lineHeight: number;
   pageWidth: number;
   /** 漫画版心宽度（px），0 表示适应屏高：按 9:16 的条漫比例让一格正好占满一屏 */
   comicWidth: number;
+  /** 按页画的漫画的看法：纵向连续滚动，或一次一页、左右两页并排。条漫切片的书不看这一项，固定连续滚动 */
+  comicMode: ComicMode;
+  /** 页漫从右往左翻（日漫顺序），只在单页 / 双页下起作用 */
+  comicRtl: boolean;
   theme: ReaderThemeId;
   fontFamily: ReaderFontId;
   readingMode: ReadingMode;

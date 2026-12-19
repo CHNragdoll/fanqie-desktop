@@ -8,6 +8,8 @@
 
 use serde_json::{json, Value};
 
+use crate::appapi::AppApi;
+
 use crate::util::{num, str_of, truthy};
 use crate::webapi::{empty_result, get_ranking, normalize_web_book, web_request};
 
@@ -90,4 +92,97 @@ async fn fetch_cell(cell: &str, sub: i64) -> Result<Value, String> {
     let books: Vec<Value> = raw.as_array().map(|a| a.as_slice()).unwrap_or(&[]).iter().filter_map(normalize_app_book).collect();
     let total = books.len();
     Ok(json!({ "name": str_of(&first["cell_name"]), "desc": str_of(&first["cell_alias"]), "books": books, "total": total, "hasMore": false }))
+}
+
+// ---------------------------------------------------------------- 书城频道
+// 书城顶部的频道（经典、漫画等）：一个频道是若干版块，每块一组书；带子榜的版块（推荐榜/高分榜…）
+// 按 algo_type 切换。频道和子榜都要签名请求才完整下发，走 AppApi::bookmall
+
+/// 能在阅读器里打开的书：0 网文、1 漫画、6 出版物；4 是有声书，没有文字正文
+fn readable(raw: &Value) -> bool {
+    matches!(str_of(&raw["genre"]).as_str(), "" | "0" | "1" | "6")
+}
+
+/// 版块里的书可能挂在 book_data，也可能套在下一层 cell_data 里，一律递归收集
+fn collect_books(v: &Value, out: &mut Vec<Value>, seen: &mut std::collections::HashSet<String>) {
+    match v {
+        Value::Object(o) => {
+            if o.contains_key("book_id") && o.contains_key("book_name") {
+                if readable(v) && seen.insert(str_of(&v["book_id"])) {
+                    if let Some(mut b) = normalize_app_book(v) {
+                        // App 下发的封面是带签名的 heic，次日过期，换成无签名的 CDN 图
+                        b["cover"] = json!(crate::account::normalize_cover(&str_of(&b["cover"])));
+                        out.push(b);
+                    }
+                }
+                return;
+            }
+            o.values().for_each(|x| collect_books(x, out, seen));
+        }
+        Value::Array(a) => a.iter().for_each(|x| collect_books(x, out, seen)),
+        _ => {}
+    }
+}
+
+/// 一个频道的版块：[{ id, name, ranks: [{ algo, name }], books }]，没有可读书的版块不返回
+pub async fn get_channel(api: &AppApi, tab_type: i64) -> Result<Value, String> {
+    let extra = [
+        ("tab_type", tab_type.to_string()),
+        ("offset", "0".into()),
+        ("client_req_type", "3".into()),
+        ("client_template", "0".into()),
+        ("bottom_tab_type", "0".into()),
+        ("landing_bottom_tab_type", "0".into()),
+        ("last_tab_type", "-1".into()),
+        ("classic_tab_style", "v3".into()),
+        ("lore_tab_style", "v5".into()),
+        ("migration_top_tab_enable", "false".into()),
+        ("tab_index", "0".into()),
+    ];
+    let payload = api.bookmall("/bookapi/bookmall/tab/v", &extra).await?;
+    let tabs = payload["data"]["tab_item"].as_array().map(|a| a.as_slice()).unwrap_or(&[]);
+    // 服务端把请求的那一栏的版块填在对应 tab_item 里，其余栏只有标题
+    let Some(tab) = tabs.iter().find(|t| t["tab_type"].as_i64() == Some(tab_type) && truthy(&t["cell_data"])) else {
+        return Ok(json!([]));
+    };
+    let mut sections = vec![];
+    for cell in tab["cell_data"].as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
+        let mut books = vec![];
+        collect_books(cell, &mut books, &mut Default::default());
+        if books.is_empty() {
+            continue;
+        }
+        let ranks: Vec<Value> = cell["rank_with_category_data"]["rank_algo_list"]
+            .as_array()
+            .map(|a| a.as_slice())
+            .unwrap_or(&[])
+            .iter()
+            .map(|r| json!({ "algo": r["rank_algo"], "name": str_of(&r["rank_name"]) }))
+            .collect();
+        let name = str_of(&cell["cell_name"]).replace('\n', "");
+        sections.push(json!({
+            "id": str_of(if truthy(&cell["cell_id_str"]) { &cell["cell_id_str"] } else { &cell["cell_id"] }),
+            "name": if name.is_empty() { "精选".to_string() } else { name },
+            "ranks": ranks,
+            "books": books,
+        }));
+    }
+    Ok(Value::Array(sections))
+}
+
+/// 频道里某个版块的一个子榜（algo_type 来自 get_channel 的 ranks），一次给 30 本
+pub async fn get_channel_rank(api: &AppApi, tab_type: i64, cell_id: &str, algo: i64) -> Result<Value, String> {
+    let extra = [
+        ("tab_type", tab_type.to_string()),
+        ("change_type", "1".into()),
+        ("cell_id", cell_id.to_string()),
+        ("algo_type", algo.to_string()),
+        ("offset", "0".into()),
+        ("limit", "30".into()),
+        ("client_req_type", "4".into()),
+    ];
+    let payload = api.bookmall("/bookapi/bookmall/cell/change/v", &extra).await?;
+    let mut books = vec![];
+    collect_books(&payload["data"]["cell_view"], &mut books, &mut Default::default());
+    Ok(Value::Array(books))
 }

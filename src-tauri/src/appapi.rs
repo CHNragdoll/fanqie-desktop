@@ -764,6 +764,7 @@ impl AppApi {
                     "wordCount": num_json(num(&b["word_number"])),
                     "status": if str_of(&b["creation_status"]) == "0" { "已完结" } else { "连载中" },
                     "latestChapter": str_of(&b["last_chapter_title"]),
+                    "comic": str_of(&b["genre"]) == "1",
                 })
             })
             .collect();
@@ -982,6 +983,18 @@ impl AppApi {
             } else {
                 format!("听书接口错误 {}", str_of(&payload["code"]))
             });
+        }
+        Ok(payload)
+    }
+
+    /// 书城接口（bookmall）的签名 GET。频道列表和频道内的子榜只对注册过的设备完整下发，
+    /// 网页域名的免签名请求只给推荐/男生/女生三栏，子榜也不认 algo_type
+    pub async fn bookmall(&self, path: &str, extra: &[(&str, String)]) -> R<Value> {
+        let rd = self.ready().await?;
+        let res = v2_send(&format!("{CONTENT_HOST}/reading"), path, &rd.device, extra, None, TIMEOUT).await?;
+        let payload = parse_json(&res.body)?;
+        if payload["code"].as_i64() != Some(0) {
+            return Err(format!("书城接口返回 code {}：{}", payload["code"], str_of(&payload["message"])));
         }
         Ok(payload)
     }
