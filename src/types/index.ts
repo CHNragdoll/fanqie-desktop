@@ -54,6 +54,10 @@ export interface BookshelfItem {
   lastReadChapterTitle: string;
   /** 章内读到第几段（按正文行序号），只存本地，不同步云端 */
   lastReadParaIndex?: number;
+  /** 读到的章在目录里的序号，补传云端进度时要用，只存本地 */
+  lastReadIndex?: number;
+  /** 本地进度还没成功传到云端，下次同步时补传，只存本地 */
+  cloudPending?: boolean;
   progress: number;
   addedAt: string;
   updatedAt: string;
