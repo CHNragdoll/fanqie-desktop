@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-label="第十三回：安装包只三兆大，三个系统都能装">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 150" width="1200" height="150" role="img" aria-label="第十四回：安装包只三兆大，三个系统都能装">
   <style>
     svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
     @media (prefers-color-scheme: dark) {
@@ -17,7 +17,7 @@
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
   <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="149" rx="20"/>
-  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十三回</text>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十四回</text>
   <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">安装包只三兆大　三个系统都能装</text>
 
 </svg>

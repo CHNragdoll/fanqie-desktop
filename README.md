@@ -2,7 +2,7 @@
 
 <img src="./docs/readme/cover.svg" width="100%" alt="番茄小说桌面版（非官方）。第一回：手机一掏全露馅，不如抬头看屏幕。周三下午三点，他在工位上低头看小说。看手机的人，一眼就知道在摸鱼；盯着屏幕的人，永远像在工作。" />
 
-<img src="./docs/readme/toc.svg" width="100%" alt="目录：十三回。缘起、动手、瘦身、阅读器、段评、听书、漫画、书城、摸鱼、同步、主题与快捷键、架构、下载。" />
+<img src="./docs/readme/toc.svg" width="100%" alt="目录：十四回。缘起、动手、瘦身、阅读器、段评、听书、漫画、书城、短剧、摸鱼、同步、主题与快捷键、架构、下载。" />
 
 <img src="./docs/readme/origin.svg" width="100%" alt="第二回：网页只给看几章，一怒之下自己写。他点开网页版，读到正起劲，弹出「下载 App，继续阅读」。他盯着那行字看了很久：「行。那我自己写一个。」" />
 
@@ -18,17 +18,19 @@
 
 <img src="./docs/readme/store.svg" width="100%" alt="第八回：经典摊开一本书，听书转起半张碟。发现页在推荐榜之外多了五个频道：经典、知识、听书、漫画、新上架，每个频道各有一套版式。" />
 
-<img src="./docs/readme/boss.svg" width="100%" alt="第九回：透明小窗截不到，老板一来全消失。周三下午三点，身后响起脚步声。他按下 Alt 和 Q，屏幕上只剩一张季度报表。「在忙？」「在忙。」" />
+<img src="./docs/readme/drama.svg" width="100%" alt="第九回：小说看腻换短剧，一集接着又一集。红果短剧的竖屏播放器，带弹幕和氛围光，支持倍速、清晰度、选集和自动连播，看到哪一集下次接着看。" />
+
+<img src="./docs/readme/boss.svg" width="100%" alt="第十回：透明小窗截不到，老板一来全消失。周三下午三点，身后响起脚步声。他按下 Alt 和 Q，屏幕上只剩一张季度报表。「在忙？」「在忙。」" />
 
 <img src="./docs/readme/moyu.svg" width="100%" alt="摸鱼小窗：透明、置顶、无边框，截图和屏幕共享里看不见。老板键 Alt+Q（macOS 是 ⌥Q）一键隐藏所有窗口，再按一次原样回来。" />
 
-<img src="./docs/readme/sync.svg" width="100%" alt="第十回：下班合上电脑走，地铁掏出手机接。用番茄 App 扫码登录，云书架和进度两头同步，书架卡片显示读到第几章和更新角标。" />
+<img src="./docs/readme/sync.svg" width="100%" alt="第十一回：下班合上电脑走，地铁掏出手机接。用番茄 App 扫码登录，云书架和进度两头同步，书架卡片显示读到第几章和更新角标。" />
 
-<img src="./docs/readme/keys.svg" width="100%" alt="第十一回：八套底色随便换，一把键盘走到底。⌥Q 老板键，方向键滚动和换章，空格翻屏，B 加书签，⌘F 章内搜索，F 全屏，Esc 返回。" />
+<img src="./docs/readme/keys.svg" width="100%" alt="第十二回：八套底色随便换，一把键盘走到底。⌥Q 老板键，方向键滚动和换章，空格翻屏，B 加书签，⌘F 章内搜索，F 全屏，Esc 返回。" />
 
 <img src="./docs/readme/themes.svg" width="100%" alt="八套阅读主题：跟随应用、象牙、纸张、羊皮纸、护眼绿、雾蓝、夜间、墨黑。" />
 
-<img src="./docs/readme/arch.svg" width="100%" alt="第十二回：界面只管长得好，脏活全归 Rust 干。React 前端通过 Tauri IPC 调用 Rust 后端，请求、签名、解密、文件读写都在 Rust 里。" />
+<img src="./docs/readme/arch.svg" width="100%" alt="第十三回：界面只管长得好，脏活全归 Rust 干。React 前端通过 Tauri IPC 调用 Rust 后端，请求、签名、解密、文件读写都在 Rust 里，访问的是番茄小说和红果短剧的官方服务器。" />
 
 <img src="./docs/readme/extras.svg" width="100%" alt="番外：排行榜、搜索、离线下载、书架分组与筛选、阅读历史、目录抽屉、书签、章内搜索、导入字体、详情抽屉、自动更新、运行日志。" />
 
@@ -38,7 +40,7 @@
 <img src="./docs/screenshots/comments.jpg" width="49%" alt="段评截图" /> <img src="./docs/screenshots/moyu.jpg" width="49%" alt="摸鱼小窗截图" />
 <img src="./docs/screenshots/bookshelf.jpg" width="49%" alt="书架截图" /> <img src="./docs/screenshots/home-dark.jpg" width="49%" alt="发现页深色外观截图" />
 
-<img src="./docs/readme/dl.svg" width="100%" alt="第十三回：安装包只三兆大，三个系统都能装。" />
+<img src="./docs/readme/dl.svg" width="100%" alt="第十四回：安装包只三兆大，三个系统都能装。" />
 
 <a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-mac.svg" width="32%" alt="下载 macOS 版" /></a>
 <a href="https://github.com/MoYiC6/fanqie-desktop/releases/latest"><img src="./docs/readme/btn-win.svg" width="32%" alt="下载 Windows 版" /></a>

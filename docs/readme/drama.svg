@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 628" width="1200" height="628" role="img" aria-label="短剧：竖屏播放器带氛围光和弹幕，右侧选集面板显示看到第 12 集，共 60 集，支持自动连播">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .dk { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #9C9A92; }
+    .dm { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; fill: #fff; fill-opacity: 0.88; animation: dm 12s linear infinite; }
+    .glow { animation: glow 6s ease-in-out infinite; }
+    .eqb { transform-box: fill-box; transform-origin: center bottom; animation: eqb 0.9s ease-in-out infinite; }
+    .pg { transform-box: fill-box; transform-origin: left center; animation: pg 14s linear infinite; }
+    @keyframes dm { from { transform: translateX(0); } to { transform: translateX(-620px); } }
+    @keyframes glow { 0%, 100% { fill: #D97757; opacity: 0.5; } 50% { fill: #5B7DB1; opacity: 0.38; } }
+    @keyframes eqb { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+    @keyframes pg { from { transform: scaleX(0.1); } to { transform: scaleX(1); } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="627" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第九回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">小说看腻换短剧　一集接着又一集</text>
+  <defs>
+    <filter id="bl" x="-60%" y="-40%" width="220%" height="180%"><feGaussianBlur stdDeviation="44"/></filter>
+    <linearGradient id="sc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0A070"/><stop offset="0.6" stop-color="#9C4F38"/><stop offset="1" stop-color="#2A1A16"/></linearGradient>
+    <clipPath id="stage"><rect x="64" y="160" width="1072" height="400" rx="14"/></clipPath>
+    <clipPath id="scr"><rect x="262" y="184" width="198" height="352" rx="10"/></clipPath>
+    <linearGradient id="dmf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#121110"/><stop offset="1" stop-color="#121110" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="64" y="160" width="1072" height="400" rx="14" fill="#121110"/>
+  <g clip-path="url(#stage)">
+    <rect class="glow" x="232" y="190" width="258" height="340" fill="#D97757" filter="url(#bl)"/>
+    <g clip-path="url(#scr)">
+      <rect x="262" y="184" width="198" height="352" fill="url(#sc)"/>
+      <circle cx="318" cy="352" r="27" fill="#1C1513"/><path d="M262 536 V420 Q262 388 318 388 Q372 388 372 430 V536 Z" fill="#1C1513"/>
+      <circle cx="412" cy="336" r="24" fill="#2A1D19"/><path d="M362 536 V416 Q362 368 412 368 Q460 368 460 400 V536 Z" fill="#2A1D19"/>
+      <rect x="262" y="476" width="198" height="60" fill="#000" opacity="0.35"/>
+      <text class="dk" x="361" y="504" font-size="13" text-anchor="middle" style="fill:#fff">「你……居然是总裁？」</text>
+      <rect x="278" y="520" width="166" height="3" rx="1.5" fill="#fff" opacity="0.3"/>
+      <rect class="pg" x="278" y="520" width="166" height="3" rx="1.5" fill="#D97757"/>
+    </g>
+    <rect x="262" y="184" width="198" height="352" rx="10" fill="none" stroke="#fff" stroke-opacity="0.12"/>
+    <text class="dm" x="640" y="226" font-size="15" style="animation-delay:-0s">来了来了</text><text class="dm" x="640" y="226" font-size="15" style="animation-delay:-5.5s">这集我看了三遍</text><text class="dm" x="640" y="256" font-size="15" style="animation-delay:-2.2s">老板在你后面</text><text class="dm" x="640" y="256" font-size="15" style="animation-delay:-8s">下一集下一集</text><text class="dm" x="640" y="286" font-size="15" style="animation-delay:-4s">别回头，接着看</text><text class="dm" x="640" y="286" font-size="15" style="animation-delay:-10s">三分钟一集谁顶得住</text>
+    <rect x="64" y="190" width="150" height="110" fill="url(#dmf)"/>
+  </g>
+  <rect x="112" y="486" width="118" height="34" rx="17" fill="#1F1E1D" stroke="#3A3936"/>
+  <text class="dk" x="171" y="508" font-size="12.5" text-anchor="middle">1.25×　高清</text>
+  <rect x="492" y="486" width="118" height="34" rx="17" fill="#1F1E1D" stroke="#3A3936"/>
+  <circle cx="512" cy="503" r="5" fill="#D97757"/>
+  <text class="dk" x="560" y="508" font-size="12.5" text-anchor="middle">弹幕 · 按 D</text>
+
+  <rect x="680" y="184" width="424" height="352" rx="12" fill="#1C1B1A" stroke="#3A3936"/>
+  <text class="dk" x="704" y="222" font-size="16" font-weight="700" style="fill:#E8E6DC">选集</text>
+  <text class="dk" x="1080" y="222" font-size="12.5" text-anchor="end">看到 12 / 60</text>
+  <rect x="704" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="731" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">1</text><rect x="768" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="795" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">2</text><rect x="832" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="859" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">3</text><rect x="896" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="923" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">4</text><rect x="960" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="987" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">5</text><rect x="1024" y="254" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="1051" y="279" font-size="13" text-anchor="middle" style="fill:#B07A66">6</text><rect x="704" y="304" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="731" y="329" font-size="13" text-anchor="middle" style="fill:#B07A66">7</text><rect x="768" y="304" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="795" y="329" font-size="13" text-anchor="middle" style="fill:#B07A66">8</text><rect x="832" y="304" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="859" y="329" font-size="13" text-anchor="middle" style="fill:#B07A66">9</text><rect x="896" y="304" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="923" y="329" font-size="13" text-anchor="middle" style="fill:#B07A66">10</text><rect x="960" y="304" width="54" height="40" rx="8" fill="#2E2420" stroke="#3A3936"/><text class="dk" x="987" y="329" font-size="13" text-anchor="middle" style="fill:#B07A66">11</text><rect x="1024" y="304" width="54" height="40" rx="8" fill="#D97757"/><text class="dk" x="1042" y="329" font-size="13" font-weight="700" text-anchor="middle" style="fill:#fff">12</text><rect class="eqb" x="1057" y="317" width="3" height="14" rx="1.5" fill="#fff" style="animation-delay:-0.0s"/><rect class="eqb" x="1062" y="317" width="3" height="14" rx="1.5" fill="#fff" style="animation-delay:-0.3s"/><rect class="eqb" x="1067" y="317" width="3" height="14" rx="1.5" fill="#fff" style="animation-delay:-0.6s"/><rect x="704" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="731" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">13</text><rect x="768" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="795" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">14</text><rect x="832" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="859" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">15</text><rect x="896" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="923" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">16</text><rect x="960" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="987" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">17</text><rect x="1024" y="354" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="1051" y="379" font-size="13" text-anchor="middle" style="fill:#C9C6BC">18</text><rect x="704" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="731" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">19</text><rect x="768" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="795" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">20</text><rect x="832" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="859" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">21</text><rect x="896" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="923" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">22</text><rect x="960" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="987" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">23</text><rect x="1024" y="404" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="1051" y="429" font-size="13" text-anchor="middle" style="fill:#C9C6BC">24</text><rect x="704" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="731" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">25</text><rect x="768" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="795" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">26</text><rect x="832" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="859" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">27</text><rect x="896" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="923" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">28</text><rect x="960" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="987" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">29</text><rect x="1024" y="454" width="54" height="40" rx="8" fill="#262624" stroke="#3A3936"/><text class="dk" x="1051" y="479" font-size="13" text-anchor="middle" style="fill:#C9C6BC">30</text>
+  <rect x="704" y="508" width="34" height="18" rx="9" fill="#D97757"/><circle cx="729" cy="517" r="7" fill="#fff"/>
+  <text class="dk" x="746" y="522" font-size="12.5">自动连播</text>
+  <text class="dk" x="1080" y="522" font-size="12.5" text-anchor="end">↑ ↓ 换集　空格 暂停</text>
+  <text class="s i2" x="600" y="598" font-size="14" text-anchor="middle">搜剧名或演员，或者从榜单里挑一部。弹幕、倍速、清晰度、选集、自动连播都有，看到哪一集，下次接着看。</text>
+
+</svg>

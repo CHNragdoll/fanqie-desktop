@@ -28,7 +28,7 @@
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
   <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="699" rx="20"/>
-  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第九回</text>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十回</text>
   <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">透明小窗截不到　老板一来全消失</text>
   <clipPath id="b1"><rect x="64" y="150" width="640" height="250"/></clipPath>
   <rect class="f-win" x="64" y="150" width="640" height="250"/>

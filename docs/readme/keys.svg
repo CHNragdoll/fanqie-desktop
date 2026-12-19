@@ -17,7 +17,7 @@
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
   <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="477" rx="20"/>
-  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十一回</text>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十二回</text>
   <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">八套底色随便换　一把键盘走到底</text>
   <rect class="f-line" x="64" y="169" width="52" height="50" rx="9"/><rect class="f-ac" x="64" y="164" width="52" height="50" rx="9"/><text class="s on" x="90.0" y="196" font-size="17" text-anchor="middle">⌥</text><rect class="f-line" x="126" y="169" width="52" height="50" rx="9"/><rect class="f-ac" x="126" y="164" width="52" height="50" rx="9"/><text class="s on" x="152.0" y="196" font-size="17" text-anchor="middle">Q</text><text class="s i2" x="64" y="250" font-size="13.5">老板键：一键藏起所有窗口</text>
   <rect class="f-line" x="336" y="169" width="52" height="50" rx="9"/><rect class="f-win bd" x="336" y="164" width="52" height="50" rx="9"/><text class="s " x="362.0" y="196" font-size="17" text-anchor="middle">↑</text><rect class="f-line" x="398" y="169" width="52" height="50" rx="9"/><rect class="f-win bd" x="398" y="164" width="52" height="50" rx="9"/><text class="s " x="424.0" y="196" font-size="17" text-anchor="middle">↓</text><text class="s i2" x="336" y="250" font-size="13.5">滚动正文</text>
