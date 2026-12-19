@@ -5,9 +5,12 @@ mod applog;
 mod appapi;
 mod appsign;
 mod bosskey;
+mod cenc;
 mod chapters;
 mod crypto;
 mod fontdecode;
+mod hgsign;
+mod hongguo;
 mod fonts;
 mod moyu;
 mod offline;
@@ -193,6 +196,31 @@ async fn comment_emojis() -> R<Value> {
 #[tauri::command]
 async fn audio_tones(api: Api<'_>, book_id: String) -> R<Value> {
     api.audio_tones(&book_id).await
+}
+
+#[tauri::command]
+async fn drama_play_info(video_id: String) -> R<Value> {
+    hongguo::play(&video_id).await
+}
+
+#[tauri::command]
+async fn drama_rank(content: String, board: String, offset: u64, session: String, seen: Vec<String>) -> R<Value> {
+    hongguo::rank(&content, &board, offset, &session, &seen).await
+}
+
+#[tauri::command]
+async fn drama_search(query: String, offset: u64) -> R<Value> {
+    hongguo::search(&query, offset).await
+}
+
+#[tauri::command]
+async fn drama_series(series_id: String) -> R<Value> {
+    hongguo::series(&series_id).await
+}
+
+#[tauri::command]
+async fn drama_danmaku(series_id: String, video_id: String, start_ms: u64, duration_ms: u64, cursor: String) -> R<Value> {
+    hongguo::danmaku(&series_id, &video_id, start_ms, duration_ms, &cursor).await
 }
 
 #[tauri::command]
@@ -554,6 +582,11 @@ macro_rules! handlers {
             audio_timepoints,
             audio_narration,
             app_log,
+            drama_play_info,
+            drama_danmaku,
+            drama_rank,
+            drama_search,
+            drama_series,
             api_categories,
             api_ranking,
             api_rank_boards,
@@ -601,6 +634,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Arc::new(AppApi::new()))
+        // 短剧分集流在这里解密后交给 <video>
+        .register_asynchronous_uri_scheme_protocol(hongguo::SCHEME, |_ctx, req, responder| {
+            tauri::async_runtime::spawn(async move { responder.respond(hongguo::serve(req).await) });
+        })
         .setup(|app| {
             let root = app.path().app_data_dir()?;
             util::init_root(root.clone());
@@ -686,7 +723,7 @@ mod ipc_test {
             ("offline_delete", "bookId"), ("offline_status", "bookId"), ("comment_stats", "itemId"), ("comment_list", "itemId"),
             ("comment_replies", "commentId"), ("comment_add", "itemId"), ("comment_reply", "itemId"),
             ("comment_digg", "bookId"), ("audio_tones", "bookId"), ("audio_play_info", "itemId"),
-            ("audio_timepoints", "bookId"), ("audio_narration", "bookId"),
+            ("audio_timepoints", "bookId"), ("audio_narration", "bookId"), ("drama_play_info", "videoId"), ("drama_danmaku", "seriesId"), ("drama_search", "query"), ("drama_series", "seriesId"),
             ("store_add_to_bookshelf", "item"), ("store_remove_from_bookshelf", "bookId"),
             ("store_update_bookshelf_item", "bookId"), ("store_replace_bookshelf", "items"), ("store_save_shelf_groups", "groups"),
             ("store_save_settings", "settings"), ("store_get_bookmarks", "bookId"), ("store_save_bookmarks", "bookId"), ("moyu_save_prefs", "patch"), ("account_check_qrcode", "token"),

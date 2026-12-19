@@ -11,6 +11,7 @@ import {
   MoonOutlined,
   GithubOutlined,
   SettingOutlined,
+  PlaySquareOutlined,
 } from '@ant-design/icons';
 import { useAccount } from '@/stores/account';
 import { useBookshelf } from '@/stores/bookshelf';
@@ -32,6 +33,7 @@ const navItems = [
   { to: '/', icon: <HomeOutlined />, label: '发现' },
   { to: '/search', icon: <SearchOutlined />, label: '搜索' },
   { to: '/bookshelf', icon: <BookOutlined />, label: '书架' },
+  { to: '/drama', icon: <PlaySquareOutlined />, label: '短剧' },
 ];
 
 export default function Layout() {
