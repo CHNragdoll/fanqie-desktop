@@ -60,7 +60,7 @@ export default function AboutModal({ open, onClose }: Props) {
         <section className="about-section">
           <h3>免责声明</h3>
           <p>
-            本软件与番茄小说及北京字节跳动科技有限公司无任何关联，仅供学习与技术研究，严禁商用。本软件不存储、不分发任何小说内容，作品版权归作者和平台所有，请支持正版。
+            本软件与番茄小说、红果短剧及北京字节跳动科技有限公司无任何关联，仅供学习与技术研究，严禁商用。本软件不存储、不分发任何小说、漫画、音频和短剧内容，作品版权归作者、制作方和平台所有，请支持正版。
             <a href={`${REPO}/blob/main/DISCLAIMER.md`} target="_blank" rel="noreferrer">完整声明</a>
           </p>
         </section>
