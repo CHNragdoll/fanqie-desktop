@@ -24,7 +24,7 @@ const BRANCH2_SV: [u32; 64] = [
 const BRANCH0_IV: [u32; 6] = [
     0xc4a78580, 0xb3c0fd39, 0xc58c5686, 0xc9aa3ba7, 0xf5a7adf2, 0x963c2ed1,
 ];
-const BRANCH0_TT: [u32; 64] = [
+pub(crate) const BRANCH0_TT: [u32; 64] = [
     0xebb64faf, 0x07aadcc2, 0xcf3187bf, 0xe01138ff, 0x6d0bfcff, 0x5a30a3be, 0xb41ad638, 0x34180eb8,
     0xf233eb6f, 0xb1a584cc, 0xccc30dc7, 0x47d1db51, 0xd55653de, 0x70a84fa1, 0x57473c12, 0xf76f0288,
     0x2c077f0a, 0xda0dcad0, 0xfbb86f6c, 0xfdc4cf00, 0x688a020d, 0xe676c6a6, 0x8cd6338b, 0x1a3c8d0e,
@@ -34,7 +34,7 @@ const BRANCH0_TT: [u32; 64] = [
     0x72aad10d, 0x26c53a3d, 0xf2bce0f6, 0xb4557581, 0x4a257fdd, 0x8c3182a2, 0xab0b3b86, 0x3d5dfb14,
     0x4f103634, 0xd37b52d7, 0x444eff16, 0xeb0a33d1, 0x6ca86f6e, 0x00284ba7, 0x08387cfa, 0x5fb37586,
 ];
-const BRANCH0_INIT: [u32; 8] = [
+pub(crate) const BRANCH0_INIT: [u32; 8] = [
     0x7aba4fc8, 0x67166507, 0x6403fa00, 0x340f512f, 0x3aab4d10, 0xb31d643a, 0xab4fabed, 0x804b3850,
 ];
 const BRANCH0_ROUNDS: [[u32; 11]; 6] = [
@@ -117,7 +117,7 @@ fn encode_component(s: &str) -> String {
     out
 }
 
-fn encode_query(pairs: &[(String, String)]) -> String {
+pub(crate) fn encode_query(pairs: &[(String, String)]) -> String {
     pairs
         .iter()
         .map(|(k, v)| format!("{}={}", encode_component(k), encode_component(v)))
@@ -126,7 +126,7 @@ fn encode_query(pairs: &[(String, String)]) -> String {
 }
 
 // ------------------------------------------------------------------ 公共小件
-fn get_iv(iv: u32, data: &[u8]) -> u32 {
+pub(crate) fn get_iv(iv: u32, data: &[u8]) -> u32 {
     let mut value = iv;
     for (i, &b) in data.iter().enumerate() {
         if i & 1 == 0 {
@@ -204,7 +204,7 @@ fn x_gorgon(query: &str, body: Option<&[u8]>, khronos: u32, r: u32) -> String {
 }
 
 // ------------------------------------------------------------------ x-helios
-fn diffuse(words: [u64; 4]) -> Vec<u64> {
+pub(crate) fn diffuse(words: [u64; 4]) -> Vec<u64> {
     let mut table = vec![words[0]];
     let (mut b0, mut b8) = (words[0], words[1]);
     let mut queue: VecDeque<u64> = VecDeque::from([words[2], words[3]]);
@@ -220,15 +220,20 @@ fn diffuse(words: [u64; 4]) -> Vec<u64> {
 }
 
 fn x_helios(khronos: u32, r: u32) -> String {
+    helios_with(khronos, r, APP_ID, CHANNEL_ID)
+}
+
+/// x-helios：以 md5(r ‖ aid) 为密钥，对 "<khronos>-<license>-<aid>" 做 34 轮 ARX
+pub(crate) fn helios_with(khronos: u32, r: u32, app_id: &str, license: &str) -> String {
     let mut seed = r.to_le_bytes().to_vec();
-    seed.extend_from_slice(APP_ID.as_bytes());
+    seed.extend_from_slice(app_id.as_bytes());
     let ascii = hex::encode(md5(&seed));
     let ascii = ascii.as_bytes();
     let words: [u64; 4] =
         std::array::from_fn(|i| u64::from_le_bytes(ascii[i * 8..i * 8 + 8].try_into().unwrap()));
     let table = diffuse(words);
 
-    let text = format!("{khronos}-{CHANNEL_ID}-{APP_ID}");
+    let text = format!("{khronos}-{license}-{app_id}");
     let text = text.as_bytes();
     let fill = (16 - text.len() % 16) as u8;
     let mut padded = vec![fill; (text.len() + 16) / 16 * 16];
@@ -250,7 +255,7 @@ fn x_helios(khronos: u32, r: u32) -> String {
 
 // ------------------------------------------------------------------ protobuf
 #[derive(Default)]
-struct Pb(Vec<u8>);
+pub(crate) struct Pb(pub(crate) Vec<u8>);
 
 impl Pb {
     fn varint(&mut self, mut v: u64) {
@@ -260,7 +265,7 @@ impl Pb {
         }
         self.0.push(v as u8);
     }
-    fn bytes(mut self, tag: u64, body: &[u8]) -> Self {
+    pub(crate) fn bytes(mut self, tag: u64, body: &[u8]) -> Self {
         if !body.is_empty() {
             self.varint(tag << 3 | 2);
             self.varint(body.len() as u64);
@@ -268,15 +273,15 @@ impl Pb {
         }
         self
     }
-    fn string(self, tag: u64, s: &str) -> Self {
+    pub(crate) fn string(self, tag: u64, s: &str) -> Self {
         self.bytes(tag, s.as_bytes())
     }
-    fn sint(mut self, tag: u64, v: i64) -> Self {
+    pub(crate) fn sint(mut self, tag: u64, v: i64) -> Self {
         self.varint(tag << 3);
         self.varint(((v << 1) ^ (v >> 63)) as u64);
         self
     }
-    fn float(mut self, tag: u64, v: f32) -> Self {
+    pub(crate) fn float(mut self, tag: u64, v: f32) -> Self {
         self.varint(tag << 3 | 5);
         self.0.extend_from_slice(&v.to_le_bytes());
         self
@@ -285,8 +290,10 @@ impl Pb {
 
 // ------------------------------------------------------------------ medusa 用的自定义 AES
 fn expand_aes(key: &[u8], word: usize) -> [[u8; 4]; 12] {
-    let init = AES_INIT_WORD[word];
-    let bx = &medusa_sbox()[word * 256..(word + 1) * 256];
+    expand_aes_with(key, AES_INIT_WORD[word], &medusa_sbox()[word * 256..(word + 1) * 256])
+}
+
+pub(crate) fn expand_aes_with(key: &[u8], init: u32, bx: &[u8]) -> [[u8; 4]; 12] {
     let initial = init.to_le_bytes();
     let mut e = [0u8; 48];
     for i in 0..16 {
@@ -370,7 +377,7 @@ fn mix_columns(s: &mut State) {
     }
 }
 
-fn aes_block(
+pub(crate) fn aes_block(
     bx: &[u8],
     con2: &[usize; 4],
     order: &[usize; 16],
@@ -442,7 +449,7 @@ fn medusa_encrypt(data: &[u8], khronos: u32) -> Vec<u8> {
 }
 
 // ------------------------------------------------------------------ f13 哈希
-fn expand_words(data: &[u8]) -> Vec<u32> {
+pub(crate) fn expand_words(data: &[u8]) -> Vec<u32> {
     let mut di: Vec<u32> = data
         .chunks_exact(4)
         .map(|c| u32::from_be_bytes(c.try_into().unwrap()))
@@ -462,7 +469,7 @@ fn expand_words(data: &[u8]) -> Vec<u32> {
     di
 }
 
-fn mix_rounds(mut s: Vec<u32>, r: &[u32; 11], di: &[u32], tt: &[u32], iv_v1: u32) -> Vec<u32> {
+pub(crate) fn mix_rounds(mut s: Vec<u32>, r: &[u32; 11], di: &[u32], tt: &[u32], iv_v1: u32) -> Vec<u32> {
     let r: Vec<usize> = r.iter().map(|&v| v as usize).collect();
     for i in 0..r[0] as u32 {
         let base = iv_v1.wrapping_add(i);
@@ -623,7 +630,7 @@ fn hash_f13(query_sm3: &[u8], body_md5: &[u8], ts: &[u8], khronos: u32) -> Vec<u
 }
 
 // ------------------------------------------------------------------ x-medusa
-fn xmxor(data: &[u8], key: &[u8]) -> Vec<u8> {
+pub(crate) fn xmxor(data: &[u8], key: &[u8]) -> Vec<u8> {
     let n = data.len();
     let mut e = vec![0u8; n];
     for i in 0..n {
@@ -760,12 +767,8 @@ fn x_medusa(
         )
         .0;
 
-    // 密钥派生：SM3(sign_key ‖ r ‖ sign_key) 做异或表，r 再折出 4 字节种子
     let r = ent.random;
-    let sign_key = hex_bytes(MEDUSA_SIGN_KEY_HEX);
-    let h = sm3(&[&sign_key[..], &r.to_le_bytes(), &sign_key[..]].concat());
-    let d1 = (r >> 16) & 255;
-    let seed = (!((((d1 << 11) | (r >> 24)) ^ (d1 >> 5)) ^ d1)).to_le_bytes();
+    let (h, seed) = medusa_key(&hex_bytes(MEDUSA_SIGN_KEY_HEX), r);
 
     let mut transformed = fixed2.clone();
     transformed.extend(xmxor(&message, &h));
@@ -789,6 +792,13 @@ fn x_medusa(
     out.extend_from_slice(&[r as u8, (r >> 8) as u8, 0, 1]);
     out.extend(encrypted);
     base64_encode(&out)
+}
+
+/// 密钥派生：SM3(sign_key ‖ r ‖ sign_key) 做异或表，r 再折出 4 字节种子
+pub(crate) fn medusa_key(sign_key: &[u8], r: u32) -> ([u8; 32], [u8; 4]) {
+    let h = sm3(&[sign_key, &r.to_le_bytes(), sign_key].concat());
+    let d1 = (r >> 16) & 255;
+    (h, (!((((d1 << 11) | (r >> 24)) ^ (d1 >> 5)) ^ d1)).to_le_bytes())
 }
 
 // ------------------------------------------------------------------ 组装
