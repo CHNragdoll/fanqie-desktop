@@ -303,10 +303,10 @@ fn check_code(json: &Value, action: &str) -> R<()> {
     Err(format!("{action}失败：{why}"))
 }
 
-fn normalize_cover(url: &str) -> String {
+pub(crate) fn normalize_cover(url: &str) -> String {
     // 带签名的封面次日过期，换成无签名 CDN 地址
     static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let re = RE.get_or_init(|| Regex::new(r"(novel-(?:pic|static)/[^~?#]+)").unwrap());
+    let re = RE.get_or_init(|| Regex::new(r"(novel-(?:pic|static|images)/[^~?#]+)").unwrap());
     match re.captures(url) {
         Some(m) => format!("https://p6-novel.byteimg.com/{}~tplv-shrink:320:0.image", &m[1]),
         None => url.to_string(),
@@ -537,4 +537,18 @@ pub async fn update_cloud_progress(book_id: &str, item_id: &str, index: i64, pro
         Err(e) => crate::applog!("进度上传 {book_id} 章 {item_id} 序号 {index} {:.1}% 失败: {e}", progress * 100.0),
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn signed_covers_become_unsigned_cdn() {
+        let sign = "https://p3-reading-sign.fqnovelpic.com/novel-images/5eee382c~tplv-snk2bdmkp8-superreso-double-rz:1200:0.heic?lk3s=1&x-expires=2&x-signature=x";
+        assert_eq!(normalize_cover(sign), "https://p6-novel.byteimg.com/novel-images/5eee382c~tplv-shrink:320:0.image");
+        let pic = "https://p3-reading-sign.fqnovelpic.com/novel-pic/a769944c~tplv-x.heic?x-signature=y";
+        assert_eq!(normalize_cover(pic), "https://p6-novel.byteimg.com/novel-pic/a769944c~tplv-shrink:320:0.image");
+        assert_eq!(normalize_cover("https://example.com/a.png"), "https://example.com/a.png");
+    }
 }
