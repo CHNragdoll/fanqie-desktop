@@ -11,6 +11,8 @@ export interface Book {
   latestChapter: string;
   /** App 榜单里带的「xx 人在读」原始数，网页接口没有这个字段 */
   readCount?: number;
+  /** 漫画（番茄接口 genre 为 1）；旧数据没有这个字段，按小说算 */
+  comic?: boolean;
 }
 
 /** 首页榜单目录项（tab 用，不含书） */

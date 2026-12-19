@@ -454,6 +454,8 @@ async fn build_items(entries: Vec<Entry>) -> R<Value> {
                     "wordCount": num_json(num(&item["word_number"])),
                     "status": if str_of(&item["creation_status"]) == "0" { "已完结" } else { "连载中" },
                     "latestChapter": str_of(&item["last_chapter_title"]),
+                    // genre 为 1 的是漫画，0 是小说
+                    "comic": str_of(&item["genre"]) == "1",
                 },
                 "lastReadChapterId": item_id,
                 "lastReadChapterTitle": if item_id.is_empty() { String::new() } else { str_of(&item["item_show_title"]) },
