@@ -5,6 +5,7 @@ mod applog;
 mod appapi;
 mod appsign;
 mod bosskey;
+mod cenc;
 mod chapters;
 mod crypto;
 mod fontdecode;
@@ -199,7 +200,7 @@ async fn audio_tones(api: Api<'_>, book_id: String) -> R<Value> {
 
 #[tauri::command]
 async fn drama_play_info(video_id: String) -> R<Value> {
-    hongguo::play_info(&video_id).await
+    hongguo::play(&video_id).await
 }
 
 #[tauri::command]
@@ -609,6 +610,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(Arc::new(AppApi::new()))
+        // 短剧分集流在这里解密后交给 <video>
+        .register_asynchronous_uri_scheme_protocol(hongguo::SCHEME, |_ctx, req, responder| {
+            tauri::async_runtime::spawn(async move { responder.respond(hongguo::serve(req).await) });
+        })
         .setup(|app| {
             let root = app.path().app_data_dir()?;
             util::init_root(root.clone());
