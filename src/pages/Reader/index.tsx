@@ -614,7 +614,7 @@ export default function Reader() {
                 fontSize: settings.fontSize,
                 lineHeight: settings.lineHeight,
                 fontFamily: fontStack,
-                ['--reader-width' as string]: !comic ? `${settings.pageWidth}px`
+                ['--reader-width' as string]: !comic ? (settings.pageWidth ? `${settings.pageWidth}px` : 'none')
                   : settings.comicWidth ? `${settings.comicWidth}px` : 'calc(100vh * 9 / 16)',
               }}
             >
