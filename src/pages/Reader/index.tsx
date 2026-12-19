@@ -14,6 +14,7 @@ import { loadCatalog } from '@/services/catalog';
 import CommentDrawer from '@/components/CommentDrawer';
 import SettingsPanel from '@/components/Reader/SettingsPanel';
 import TocDrawer from '@/components/Reader/TocDrawer';
+import BookInfoDrawer from '@/components/Reader/BookInfoDrawer';
 import AudioBar from '@/components/Reader/AudioBar';
 import { fontStackOf } from '@/components/Reader/options';
 import { useFonts } from '@/stores/fonts';
@@ -38,6 +39,7 @@ export default function Reader() {
   const [commentCh, setCommentCh] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   // 沉浸模式：往下读时收起工具栏，往上滚或鼠标移到上下边缘时出现
   const [chromeVisible, setChromeVisible] = useState(true);
   const [fullScreen, setFullScreen] = useState(false);
@@ -530,9 +532,9 @@ export default function Reader() {
               {inShelf ? <StarFilled /> : <StarOutlined />}
             </button>
             <button
-              className="reader-tool"
+              className={`reader-tool${infoOpen ? ' active' : ''}`}
               title="书籍详情"
-              onClick={() => bookId && nav(`/book/${bookId}`)}
+              onClick={() => setInfoOpen((v) => !v)}
             >
               <InfoCircleOutlined />
             </button>
@@ -725,6 +727,18 @@ export default function Reader() {
           onRemoveBookmark={removeBookmark}
           topInset={isMac && !fullScreen}
         />
+
+        {bookId && (
+          <BookInfoDrawer
+            open={infoOpen}
+            onClose={() => setInfoOpen(false)}
+            bookId={bookId}
+            chapterCount={chapters.length}
+            inShelf={inShelf}
+            onToggleShelf={toggleShelf}
+            topInset={isMac && !fullScreen}
+          />
+        )}
 
         {bookId && (commentCh || currentId) && (
           <CommentDrawer

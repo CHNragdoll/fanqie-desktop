@@ -2539,6 +2539,63 @@ html.moyu-window body {
   transition: width 0.3s;
 }
 
+/* ---------- 阅读页书籍详情抽屉 ---------- */
+.book-info-drawer.inset .ant-drawer-header {
+  padding-top: 40px;
+}
+
+.info-head {
+  display: flex;
+  gap: 16px;
+}
+
+.info-cover {
+  width: 96px;
+  aspect-ratio: 3/4;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background: var(--bg-card);
+}
+
+.info-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.info-title {
+  margin: 0 0 4px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.info-meta {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.info-actions {
+  margin-top: 20px;
+}
+
+.info-actions .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-desc {
+  margin: 20px 0 0;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
 /* 书架类型筛选：靠右放在选项卡那一行 */
 .shelf-tabs {
   align-items: center;
