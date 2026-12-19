@@ -2538,3 +2538,13 @@ html.moyu-window body {
   background: var(--accent);
   transition: width 0.3s;
 }
+
+/* 书架类型筛选：靠右放在选项卡那一行 */
+.shelf-tabs {
+  align-items: center;
+}
+
+.shelf-kind {
+  margin-left: auto;
+}
+
