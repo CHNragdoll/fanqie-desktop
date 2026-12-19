@@ -210,6 +210,13 @@ async fn audio_narration(api: Api<'_>, book_id: String, item_id: String, abook_i
     api.audio_narration(&book_id, &item_id, &abook_id).await
 }
 
+/// 前端播放器的出错写进日志，排查听书中断时用
+#[tauri::command]
+async fn app_log(text: String) -> R<()> {
+    crate::applog!("{text}");
+    Ok(())
+}
+
 // ---------------------------------------------------------------- 分类 / 排行
 #[tauri::command]
 async fn api_categories() -> R<Value> {
@@ -535,6 +542,7 @@ macro_rules! handlers {
             audio_play_info,
             audio_timepoints,
             audio_narration,
+            app_log,
             api_categories,
             api_ranking,
             api_rank_boards,

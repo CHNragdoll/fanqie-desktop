@@ -64,6 +64,8 @@ interface NativeAPI {
   setAppearance(mode: import('./types').Appearance): Promise<import('./types').Appearance>;
   /** 在访达/资源管理器里选中日志文件 */
   openLogDir(): Promise<void>;
+  /** 写一行到 app.log */
+  log(text: string): Promise<void>;
   getBossKey(): Promise<import('./types').BossKey>;
   /** 换老板键，空串即关掉；注册不上时抛错并保留原来的 */
   setBossKey(accelerator: string): Promise<import('./types').BossKey>;

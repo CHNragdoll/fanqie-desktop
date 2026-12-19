@@ -70,6 +70,10 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   toneKeyRef.current = toneKey;
   const startRef = useRef(start);
   startRef.current = start;
+  // 换音源续播时用：最新语速，以及播到第几秒（出错后 audio.currentTime 不一定可靠）
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
+  const timeRef = useRef(0);
 
   const chapters = useReader((s) => s.chapters);
   const chapter = chapters.find((c) => c.id === chapterId);
@@ -135,35 +139,64 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
     setLoading(true);
     setError('');
     setTime({ cur: 0, total: NaN });
+    // 真人主播的音频和段落时间一次拿到；AI 朗读分两个接口，时间轴拿不到也能播
+    const fetchSource = () => (tone.startsWith('abook:')
+      ? api.audioNarration(bookId, chId, tone.slice(6))
+      : Promise.all([
+        api.audioPlayInfo(chId, Number(tone)),
+        api.audioTimepoints(bookId, chId, Number(tone)).catch(() => [] as AudioTimepoint[]),
+      ]).then(([info, pts]) => ({ ...info, points: pts })));
     try {
-      // 真人主播的音频和段落时间一次拿到；AI 朗读分两个接口，时间轴拿不到也能播
-      const { url, backupUrl, points } = tone.startsWith('abook:')
-        ? await api.audioNarration(bookId, chId, tone.slice(6))
-        : await Promise.all([
-          api.audioPlayInfo(chId, Number(tone)),
-          api.audioTimepoints(bookId, chId, Number(tone)).catch(() => [] as AudioTimepoint[]),
-        ]).then(([info, pts]) => ({ ...info, points: pts }));
+      const { url, backupUrl, points } = await fetchSource();
       if (token !== tokenRef.current) return;
       pointsRef.current = points;
       const from = para > 0 ? points.find((p) => p.para !== TITLE_PARA && p.para >= para) : undefined;
+      timeRef.current = from ? from.start / 1000 : 0;
+      /** 换音源后从 at 秒接着播 */
+      const load = (src: string, at: number) => {
+        audio.onloadedmetadata = () => {
+          if (at > 0 && token === tokenRef.current) audio.currentTime = at;
+          audio.onloadedmetadata = null;
+        };
+        audio.src = src;
+        audio.playbackRate = rateRef.current;
+      };
+      // 播放中途断流（网络抖动、CDN 断开）：先换备用地址，再重新拿一次地址，都从断开的位置续播
       let backup = backupUrl;
-      audio.onerror = () => {
+      let refetched = false;
+      audio.onerror = async () => {
         if (token !== tokenRef.current) return;
+        const at = timeRef.current;
+        const why = `听书音频出错 章节 ${chId} 音色 ${tone} 位置 ${Math.round(at)}s code=${audio.error?.code ?? '?'}`;
+        setLoading(true);
         if (backup) {
-          audio.src = backup;
+          api.log(`${why}，换备用地址`).catch(() => {});
+          load(backup, at);
           backup = '';
           audio.play().catch(() => {});
-        } else {
-          setLoading(false);
-          setError('音频加载失败');
+          return;
         }
+        if (!refetched) {
+          refetched = true;
+          api.log(`${why}，重新获取地址`).catch(() => {});
+          try {
+            const fresh = await fetchSource();
+            if (token !== tokenRef.current) return;
+            backup = fresh.backupUrl;
+            load(fresh.url, at);
+            audio.play().catch(() => {});
+            return;
+          } catch (e) {
+            if (token !== tokenRef.current) return;
+            api.log(`重新获取听书地址失败：${e instanceof Error ? e.message : e}`).catch(() => {});
+          }
+        } else {
+          api.log(`${why}，已放弃`).catch(() => {});
+        }
+        setLoading(false);
+        setError('音频加载失败');
       };
-      audio.onloadedmetadata = () => {
-        if (from && token === tokenRef.current) audio.currentTime = from.start / 1000;
-        audio.onloadedmetadata = null;
-      };
-      audio.src = url;
-      audio.playbackRate = rate;
+      load(url, timeRef.current);
       await audio.play();
     } catch (e) {
       if (token !== tokenRef.current) return;
@@ -171,7 +204,9 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
       // 加载中点了暂停，play() 会被打断，不算出错；
       // 音源解不了（有的主地址是 MP4 封装的 MP3）交给 onerror 换备用地址，备用也失败才报错
       if (e instanceof DOMException && (e.name === 'AbortError' || e.name === 'NotSupportedError')) return;
-      setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : '播放失败');
+      const msg = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : '播放失败';
+      api.log(`听书播放失败 章节 ${chId} 音色 ${tone}：${msg}`).catch(() => {});
+      setError(msg);
     }
   };
 
@@ -231,6 +266,7 @@ export default function AudioBar({ bookId, bookTitle, rootRef, start, onFollow, 
   useEffect(() => {
     const audio = audioRef.current;
     const onTime = () => {
+      if (audio.currentTime > 0) timeRef.current = audio.currentTime;
       const ms = audio.currentTime * 1000;
       setTime({ cur: audio.currentTime, total: audio.duration });
       const p = pointsRef.current.find((t) => ms >= t.start && ms < t.end);
