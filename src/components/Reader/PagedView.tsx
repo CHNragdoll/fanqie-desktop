@@ -62,11 +62,13 @@ const PagedView = forwardRef<PagedHandle, Props>(function PagedView(props, ref) 
   const propsRef = useRef(props);
   propsRef.current = props;
 
-  // 页宽沿用 Aa 面板的“宽度”（减去原来的左右内边距）；放得下两页就并排
-  const pageW0 = settings.pageWidth - 64;
+  // 页宽沿用 Aa 面板的“宽度”（减去原来的左右内边距）；放得下两页就并排。
+  // 满屏（0）按「宽」档判断并不并排，再把页拉宽铺满
+  const full = !settings.pageWidth;
+  const pageW0 = (full ? 900 : settings.pageWidth) - 64;
   const avail = size.w - 96;
   const spread = avail >= pageW0 * 2 + GAP ? 2 : 1;
-  const pageW = Math.max(240, Math.min(pageW0, avail));
+  const pageW = Math.max(240, full ? Math.floor((avail - (spread - 1) * GAP) / spread) : Math.min(pageW0, avail));
   const viewW = spread * pageW + (spread - 1) * GAP;
   const step = viewW + GAP;
   const viewH = Math.max(200, size.h - V_MARGIN * 2);

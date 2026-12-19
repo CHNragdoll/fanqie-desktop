@@ -28,6 +28,8 @@ export const PAGE_WIDTHS = [
   { value: 600, label: '窄' },
   { value: 720, label: '中' },
   { value: 900, label: '宽' },
+  /** 0 表示铺满窗口：全屏时也不在两边留大片空白 */
+  { value: 0, label: '满屏' },
 ];
 
 /** 漫画单独的宽度：条漫按正文宽度铺开时一格比一屏还高，默认缩到一格一屏 */
