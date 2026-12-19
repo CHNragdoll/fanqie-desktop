@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 130" width="1200" height="130" role="img" aria-label="插页：前面都是画的，下面是真的截图">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="129" rx="20"/>
+  <text x="600" y="62" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="24">插页</text>
+  <text class="s i2" x="600" y="98" font-size="14" text-anchor="middle">前面都是画的，下面是真的。</text>
+
+</svg>

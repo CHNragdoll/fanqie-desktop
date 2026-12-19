@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 584" width="1200" height="584" role="img" aria-label="架构：React 前端通过 Tauri IPC 调用 Rust 后端，后端访问番茄官方服务器和本地数据目录">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .flow { stroke: var(--accent); stroke-width: 2; fill: none; stroke-dasharray: 6 8; animation: dash 1.2s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -14; } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="583" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第十回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">界面只管长得好　脏活全归 Rust 干</text>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker></defs>
+
+  <rect class="f-card" x="64" y="160" width="260" height="358" rx="14"/>
+  <text x="80" y="196" font-size="17" font-weight="700">前端</text>
+  <text class="s i2" x="308" y="195" font-size="12" text-anchor="end">React 18 · TypeScript</text>
+  <rect class="f-win bd" x="80" y="226" width="228" height="76" rx="8"/><text class="s" x="94" y="257" font-size="13.5" font-weight="600">pages/</text><text class="s i2" x="94" y="281" font-size="11.5">发现　搜索　书架　详情　阅读器　摸鱼</text>
+  <rect class="f-win bd" x="80" y="318" width="228" height="76" rx="8"/><text class="s" x="94" y="349" font-size="13.5" font-weight="600">stores/</text><text class="s i2" x="94" y="373" font-size="11.5">Zustand 状态</text>
+  <rect class="f-win bd" x="80" y="410" width="228" height="76" rx="8"/><text class="s" x="94" y="441" font-size="13.5" font-weight="600">services/native.ts</text><text class="s i2" x="94" y="465" font-size="11.5">只负责调用 Tauri 命令</text>
+  
+  <rect class="f-card" x="404" y="160" width="480" height="358" rx="14"/>
+  <text x="420" y="196" font-size="17" font-weight="700">后端</text>
+  <text class="s i2" x="868" y="195" font-size="12" text-anchor="end">Rust · reqwest（rustls · HTTP/2）</text>
+  <rect class="f-win bd" x="420" y="226" width="216" height="76" rx="8"/><text class="s" x="434" y="257" font-size="13.5" font-weight="600">appapi · appsign · crypto</text><text class="s i2" x="434" y="281" font-size="11.5">设备注册　请求签名　正文解密</text>
+  <rect class="f-win bd" x="652" y="226" width="216" height="76" rx="8"/><text class="s" x="666" y="257" font-size="13.5" font-weight="600">webapi · rank</text><text class="s i2" x="666" y="281" font-size="11.5">详情　目录　分类　榜单</text>
+  <rect class="f-win bd" x="420" y="318" width="216" height="76" rx="8"/><text class="s" x="434" y="349" font-size="13.5" font-weight="600">account</text><text class="s i2" x="434" y="373" font-size="11.5">扫码登录　云书架　进度同步</text>
+  <rect class="f-win bd" x="652" y="318" width="216" height="76" rx="8"/><text class="s" x="666" y="349" font-size="13.5" font-weight="600">chapters · offline</text><text class="s i2" x="666" y="373" font-size="11.5">正文缓存　预取　整本离线</text>
+  <rect class="f-win bd" x="420" y="410" width="216" height="76" rx="8"/><text class="s" x="434" y="441" font-size="13.5" font-weight="600">moyu · bosskey</text><text class="s i2" x="434" y="465" font-size="11.5">摸鱼小窗　全局老板键</text>
+  <rect class="f-win bd" x="652" y="410" width="216" height="76" rx="8"/><text class="s" x="666" y="441" font-size="13.5" font-weight="600">fonts · applog · updater</text><text class="s i2" x="666" y="465" font-size="11.5">导入字体　运行日志　自动更新</text>
+  
+  <rect class="f-win bd" x="964" y="206" width="172" height="110" rx="14"/>
+  <text x="1050" y="256" font-size="17" font-weight="700" text-anchor="middle">番茄官方服务器</text>
+  <text class="s i2" x="1050" y="282" font-size="11.5" text-anchor="middle">正文　段评　音频　书架</text>
+  <rect class="f-win bd" x="964" y="362" width="172" height="110" rx="14"/>
+  <text x="1050" y="412" font-size="17" font-weight="700" text-anchor="middle">本地数据目录</text>
+  <text class="s i2" x="1050" y="438" font-size="11.5" text-anchor="middle">书架　设置　缓存　离线书</text>
+
+  <path class="flow" d="M326 339 H398" marker-end="url(#ah)"/>
+  <text class="s ac" x="364" y="326" font-size="11.5" text-anchor="middle">Tauri IPC</text>
+  <path class="flow" d="M886 261 H958" marker-end="url(#ah)"/>
+  <text class="s ac" x="924" y="248" font-size="11.5" text-anchor="middle">HTTPS</text>
+  <path class="flow" d="M886 417 H958" marker-end="url(#ah)"/>
+  <text class="s ac" x="924" y="404" font-size="11.5" text-anchor="middle">读写</text>
+
+  <text class="s i2" x="600" y="552" font-size="14" text-anchor="middle">前端不碰网络。请求、签名、解密、文件读写全在 Rust 里，数据不经过任何中转服务器。</text>
+
+</svg>

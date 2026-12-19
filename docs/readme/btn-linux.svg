@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 388 124" width="388" height="124" role="img" aria-label="下载 Linux 版">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .arrow { animation: bob 1.6s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-win" x="1.5" y="1.5" width="385" height="121" rx="14" stroke="var(--ink)" stroke-width="2.5"/>
+  <text x="28" y="60" font-size="30" font-weight="700">Linux</text>
+  <text class="s i2" x="28" y="91" font-size="13">x86_64 AppImage · 约 83 MB</text>
+  <circle class="f-ac" cx="334" cy="62" r="27"/>
+  <path class="arrow" d="M334 49 V71 M324 62 L334 72 L344 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M323 77 H345" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

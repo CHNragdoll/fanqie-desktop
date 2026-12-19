@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 390" width="1200" height="390" role="img" aria-label="版权页：非官方第三方客户端，与番茄小说及字节跳动无关联；不存储不分发内容；仅供学习研究，严禁商用；后果自负，请支持正版">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="389" rx="20"/>
+  <text x="600" y="84" font-size="26" font-weight="700" text-anchor="middle" letter-spacing="24">版权页</text>
+  <line class="ln" x1="150" y1="112" x2="1050" y2="112"/>
+  <text x="600" y="166" font-size="17" text-anchor="middle">这是一个非官方的第三方客户端，与番茄小说及北京字节跳动科技有限公司无任何关联。</text>
+  <text x="600" y="206" font-size="17" text-anchor="middle">它不存储、不分发任何小说内容，所有数据都由你的设备直接向官方服务器请求。</text>
+  <text x="600" y="246" font-size="17" text-anchor="middle">仅供个人学习与技术研究。严禁商用，严禁批量抓取、传播受版权保护的内容。</text>
+  <text x="600" y="286" font-size="17" text-anchor="middle">使用本项目产生的一切后果由使用者自行承担。请支持正版，支持作者。</text>
+  <line class="ln" x1="150" y1="320" x2="1050" y2="320"/>
+  <text class="s i2" x="600" y="354" font-size="13.5" text-anchor="middle">MIT License　·　如有侵权，请通过 Issues 联系，核实后第一时间处理　·　点这一页看完整免责声明</text>
+
+</svg>

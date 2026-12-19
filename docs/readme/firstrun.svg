@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 350" width="1200" height="350" role="img" aria-label="首次打开：macOS 在隐私与安全性里点仍要打开，或执行 xattr -cr；Windows 点更多信息、仍要运行；Linux 先 chmod +x">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .m { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="349" rx="20"/>
+  <text x="64" y="72" font-size="24" font-weight="700">头一回打开，得先放行</text>
+  <text class="s i2" x="64" y="102" font-size="14">安装包没有苹果和微软的开发者证书签名，系统会拦一下。装好以后自动更新，不用再来。</text>
+  <rect class="f-win bd" x="64" y="128" width="344" height="190" rx="12"/><text x="86" y="168" font-size="20" font-weight="700">macOS</text><text class="s i2" x="86" y="200" font-size="13.5">提示「无法验证开发者」：</text><text class="s" x="86" y="226" font-size="13.5">系统设置 → 隐私与安全性 → 仍要打开</text><text class="s i2" x="86" y="252" font-size="13.5">提示「已损坏」，在终端执行：</text><rect class="f-card" x="86" y="272" width="300" height="30" rx="6"/><text class="m" x="98" y="292" font-size="12">xattr -cr /Applications/番茄小说.app</text>
+  <rect class="f-win bd" x="428" y="128" width="344" height="190" rx="12"/><text x="450" y="168" font-size="20" font-weight="700">Windows</text><text class="s i2" x="450" y="200" font-size="13.5">SmartScreen 拦下来时：</text><text class="s" x="450" y="226" font-size="13.5">更多信息 → 仍要运行</text>
+  <rect class="f-win bd" x="792" y="128" width="344" height="190" rx="12"/><text x="814" y="168" font-size="20" font-weight="700">Linux</text><text class="s i2" x="814" y="200" font-size="13.5">先给 AppImage 加上执行权限：</text><rect class="f-card" x="814" y="220" width="300" height="30" rx="6"/><text class="m" x="826" y="240" font-size="12">chmod +x fanqie-desktop-*.AppImage</text>
+  
+</svg>

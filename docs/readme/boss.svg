@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-label="漫画：周三下午三点，身后响起脚步声。他按下 Alt 和 Q，屏幕上只剩一张季度报表。老板问：在忙？他答：在忙。">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    .da { animation: da 2.4s steps(1, end) infinite; }
+    .d1 { animation-delay: 0s; } .d2 { animation-delay: 0.5s; } .d3 { animation-delay: 1s; }
+    .tap { animation: tap 2s cubic-bezier(0.3, 0, 0.2, 1) infinite; }
+    .pop { transform-box: fill-box; transform-origin: center; animation: pop 6s cubic-bezier(0.2, 1.4, 0.4, 1) infinite; }
+    .p2 { animation-delay: 1.2s; }
+    .sweat { animation: sweat 2.4s ease-in infinite; }
+    @keyframes da { 0% { opacity: 0.2; } 20%, 70% { opacity: 1; } 71%, 100% { opacity: 0.2; } }
+    @keyframes tap { 0%, 55%, 100% { transform: translateY(-8px); } 70%, 85% { transform: translateY(0); } }
+    @keyframes pop { 0% { opacity: 0; transform: scale(0.6); } 8%, 100% { opacity: 1; transform: scale(1); } }
+    @keyframes sweat { 0% { opacity: 0; transform: translateY(-6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="699" rx="20"/>
+  <text class="ac" x="64" y="72" font-size="16" letter-spacing="6">第七回</text>
+  <text x="64" y="116" font-size="29" font-weight="700" letter-spacing="1">透明小窗截不到　老板一来全消失</text>
+  <clipPath id="b1"><rect x="64" y="150" width="640" height="250"/></clipPath>
+  <rect class="f-win" x="64" y="150" width="640" height="250"/>
+  <g clip-path="url(#b1)">
+    <line class="sk" x1="64" y1="362" x2="704" y2="362"/>
+    <rect class="f-bg sk" x="120" y="196" width="260" height="130" rx="8"/>
+    <line class="ln" x1="124" y1="222" x2="376" y2="222"/><line class="ln" x1="124" y1="244" x2="376" y2="244"/><line class="ln" x1="124" y1="266" x2="376" y2="266"/><line class="ln" x1="124" y1="288" x2="376" y2="288"/><line class="ln" x1="124" y1="310" x2="376" y2="310"/><line class="ln" x1="170" y1="200" x2="170" y2="318"/><line class="ln" x1="240" y1="200" x2="240" y2="318"/><line class="ln" x1="310" y1="200" x2="310" y2="318"/>
+    <rect x="236" y="262" width="128" height="52" rx="6" fill="var(--win)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/>
+    <line x1="248" y1="280" x2="350" y2="280" stroke="var(--ink2)" stroke-width="2"/><line x1="248" y1="296" x2="322" y2="296" stroke="var(--ink2)" stroke-width="2"/>
+    <rect class="f-ink" x="240" y="326" width="20" height="30"/><rect class="f-ink" x="204" y="354" width="92" height="8" rx="2"/>
+    <rect class="f-bg sk" x="566" y="190" width="100" height="172"/>
+    <path class="f-ink" opacity="0.16" d="M590 362 L642 362 L470 400 L380 400 Z"/>
+    <circle class="f-ink" cx="616" cy="232" r="19"/><rect class="f-ink" x="592" y="256" width="48" height="106" rx="12"/>
+    <text class="ac da d1" x="508" y="262" font-size="30" font-weight="700" transform="rotate(-8 508 262)">嗒</text>
+    <text class="ac da d2" x="452" y="318" font-size="40" font-weight="700" transform="rotate(7 452 318)">嗒</text>
+    <text class="ac da d3" x="400" y="252" font-size="54" font-weight="700" transform="rotate(-10 400 252)">嗒</text>
+    <rect class="f-ink" x="64" y="150" width="252" height="34"/><text class="s oi" x="78" y="172" font-size="14">周三，下午三点。身后响起脚步声。</text>
+  </g>
+  <rect x="64" y="150" width="640" height="250" fill="none" stroke="var(--ink)" stroke-width="3"/>
+  <clipPath id="b2"><rect x="716" y="150" width="420" height="250"/></clipPath>
+  <rect class="f-win" x="716" y="150" width="420" height="250"/>
+  <g clip-path="url(#b2)">
+    <line x1="1075" y1="310" x2="1254" y2="324" stroke="var(--ink3)" stroke-width="2"/><line x1="1061" y1="342" x2="1223" y2="401" stroke="var(--ink3)" stroke-width="2"/><line x1="1030" y1="369" x2="1155" y2="465" stroke="var(--ink3)" stroke-width="2"/><line x1="987" y1="388" x2="1060" y2="510" stroke="var(--ink3)" stroke-width="2"/><line x1="936" y1="396" x2="949" y2="529" stroke="var(--ink3)" stroke-width="2"/><line x1="885" y1="392" x2="835" y2="521" stroke="var(--ink3)" stroke-width="2"/><line x1="838" y1="378" x2="732" y2="486" stroke="var(--ink3)" stroke-width="2"/><line x1="802" y1="354" x2="652" y2="429" stroke="var(--ink3)" stroke-width="2"/><line x1="780" y1="323" x2="606" y2="356" stroke="var(--ink3)" stroke-width="2"/><line x1="777" y1="290" x2="598" y2="276" stroke="var(--ink3)" stroke-width="2"/><line x1="791" y1="258" x2="629" y2="199" stroke="var(--ink3)" stroke-width="2"/><line x1="822" y1="231" x2="697" y2="135" stroke="var(--ink3)" stroke-width="2"/><line x1="865" y1="212" x2="792" y2="90" stroke="var(--ink3)" stroke-width="2"/><line x1="916" y1="204" x2="903" y2="71" stroke="var(--ink3)" stroke-width="2"/><line x1="967" y1="208" x2="1017" y2="79" stroke="var(--ink3)" stroke-width="2"/><line x1="1014" y1="222" x2="1120" y2="114" stroke="var(--ink3)" stroke-width="2"/><line x1="1050" y1="246" x2="1200" y2="171" stroke="var(--ink3)" stroke-width="2"/><line x1="1072" y1="277" x2="1246" y2="244" stroke="var(--ink3)" stroke-width="2"/>
+    <g class="tap">
+      <rect class="f-ink" x="842" y="120" width="48" height="146" rx="24"/>
+      <rect class="f-ink" x="976" y="120" width="48" height="146" rx="24"/>
+    </g>
+    <rect class="f-line" x="800" y="270" width="134" height="86" rx="12"/>
+    <rect class="f-line" x="954" y="270" width="92" height="86" rx="12"/>
+    <g class="tap">
+      <rect class="f-ac sk" x="800" y="262" width="134" height="86" rx="12"/>
+      <text class="s on" x="867" y="316" font-size="30" font-weight="700" text-anchor="middle">Alt</text>
+      <rect class="f-ac sk" x="954" y="262" width="92" height="86" rx="12"/>
+      <text class="s on" x="1000" y="316" font-size="30" font-weight="700" text-anchor="middle">Q</text>
+    </g>
+    <text class="ac" x="738" y="222" font-size="56" font-weight="700" transform="rotate(-12 738 222)">啪！</text>
+  </g>
+  <rect x="716" y="150" width="420" height="250" fill="none" stroke="var(--ink)" stroke-width="3"/>
+  <clipPath id="b3"><rect x="64" y="412" width="520" height="248"/></clipPath>
+  <rect class="f-win" x="64" y="412" width="520" height="248"/>
+  <g clip-path="url(#b3)">
+    <rect class="f-bg sk" x="96" y="442" width="280" height="170" rx="8"/>
+    <text class="s i2" x="236" y="461" font-size="11" text-anchor="middle">Q4 季度报表.xlsx</text>
+    <line class="ln" x1="96" y1="470" x2="376" y2="470"/>
+    <line class="ln" x1="100" y1="492" x2="372" y2="492"/><line class="ln" x1="100" y1="514" x2="372" y2="514"/><line class="ln" x1="100" y1="536" x2="372" y2="536"/><line class="ln" x1="100" y1="558" x2="372" y2="558"/><line class="ln" x1="100" y1="580" x2="372" y2="580"/><line class="ln" x1="100" y1="602" x2="372" y2="602"/><line class="ln" x1="150" y1="470" x2="150" y2="608"/><line class="ln" x1="224" y1="470" x2="224" y2="608"/><line class="ln" x1="298" y1="470" x2="298" y2="608"/>
+    <rect class="f-ink" x="226" y="612" width="20" height="48"/>
+    <circle class="f-ink" cx="482" cy="528" r="50"/><path class="f-ink" d="M367.0 660 L367.0 629.0 Q367.0 584 482 584 Q597.0 584 597.0 629.0 L597.0 660 Z"/><path class="f-ac" d="M482 590 L495.0 609.0 L482 684 L469.0 609.0 Z"/>
+    <g class="pop p1"><ellipse class="f-win sk" cx="430" cy="446" rx="76" ry="30"/><path class="f-win sk" d="M492.2 461.1 L462 484 L457.1 472.7" stroke-linejoin="round"/><path d="M492.2 461.1 L457.1 472.7" stroke="var(--win)" stroke-width="5"/><text x="430" y="454" font-size="22" font-weight="700" text-anchor="middle">「在忙？」</text></g>
+  </g>
+  <rect x="64" y="412" width="520" height="248" fill="none" stroke="var(--ink)" stroke-width="3"/>
+  <clipPath id="b4"><rect x="596" y="412" width="540" height="248"/></clipPath>
+  <rect class="f-win" x="596" y="412" width="540" height="248"/>
+  <g clip-path="url(#b4)">
+    <circle class="f-ink" cx="770" cy="526" r="44"/><path class="f-ink" d="M668.8 660 L668.8 615.6 Q668.8 576 770 576 Q871.2 576 871.2 615.6 L871.2 660 Z"/><rect class="oi" x="744.1" y="519.0" width="22.9" height="14.1" rx="3"/><rect class="oi" x="773.0" y="519.0" width="22.9" height="14.1" rx="3"/>
+    <path class="f-ac sweat" d="M836 486 Q848 506 836 514 Q824 506 836 486 Z"/>
+    <g class="pop p2"><ellipse class="f-win sk" cx="980" cy="488" rx="84" ry="44"/><path class="f-win sk" d="M912.0 510.7 L838 524 L899.6 485.0" stroke-linejoin="round"/><path d="M912.0 510.7 L899.6 485.0" stroke="var(--win)" stroke-width="5"/><text x="980" y="498" font-size="28" font-weight="700" text-anchor="middle">「在忙。」</text></g>
+    <rect class="f-ink" x="856" y="626" width="280" height="34"/><text class="s oi" x="870" y="648" font-size="14">小说还停在原来那一行，一个字都没丢。</text>
+  </g>
+  <rect x="596" y="412" width="540" height="248" fill="none" stroke="var(--ink)" stroke-width="3"/>
+
+</svg>

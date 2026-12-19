@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-label="八套阅读主题：跟随应用、象牙、纸张、羊皮纸、护眼绿、雾蓝、夜间、墨黑">
+  <style>
+    svg { --bg: #F0EEE6; --win: #FAF9F5; --card: #E8E6DC; --ink: #3D3929; --ink2: #78766D; --ink3: #B9B5A7; --accent: #C96442; --soft: rgba(201, 100, 66, 0.15); --line: #DDD9CC; --on: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg: #1F1E1D; --win: #262624; --card: #30302E; --ink: #E8E6DC; --ink2: #9C9A92; --ink3: #5E5C57; --accent: #D97757; --soft: rgba(217, 119, 87, 0.2); --line: #3A3936; --on: #FFFFFF; }
+    }
+    text { font-family: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif; fill: var(--ink); }
+    .s { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    .i2 { fill: var(--ink2); } .i3 { fill: var(--ink3); } .ac { fill: var(--accent); } .on { fill: var(--on); }
+    .f-bg { fill: var(--bg); } .f-win { fill: var(--win); } .f-card { fill: var(--card); }
+    .f-soft { fill: var(--soft); } .f-line { fill: var(--line); } .f-ac { fill: var(--accent); } .f-i3 { fill: var(--ink3); }
+    .f-ink { fill: var(--ink); } .oi { fill: var(--win); }
+    .pn { fill: var(--win); stroke: var(--ink); stroke-width: 3; } .sk { stroke: var(--ink); stroke-width: 2.5; }
+    .ld { stroke: var(--ink3); fill: none; stroke-width: 1.6; stroke-dasharray: 1 7; stroke-linecap: round; }
+    .bd { stroke: var(--line); } .ln { stroke: var(--line); fill: none; } .ln-ac { stroke: var(--accent); fill: none; }
+
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <rect class="f-bg bd" x="0.5" y="0.5" width="1199" height="249" rx="20"/>
+  <clipPath id="t0"><rect x="48" y="40" width="124" height="150" rx="12"/></clipPath><g clip-path="url(#t0)"><rect x="48" y="40" width="124" height="150" fill="#FAF9F5"/><path d="M172 40 V190 H48 Z" fill="#262624"/></g><text x="82" y="104" font-size="40" font-weight="700" text-anchor="middle" style="fill:#3D3929">读</text><text x="138" y="166" font-size="40" font-weight="700" text-anchor="middle" style="fill:#E8E6DC">读</text><rect class="ln" x="48" y="40" width="124" height="150" rx="12"/><text class="s i2" x="110" y="220" font-size="14" text-anchor="middle">跟随应用</text>
+  <rect x="188" y="40" width="124" height="150" rx="12" fill="#FAF9F5"/><text x="250" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#3D3929">读</text><rect class="ln" x="188" y="40" width="124" height="150" rx="12"/><text class="s i2" x="250" y="220" font-size="14" text-anchor="middle">象牙</text>
+  <rect x="328" y="40" width="124" height="150" rx="12" fill="#F0EEE6"/><text x="390" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#3D3929">读</text><rect class="ln" x="328" y="40" width="124" height="150" rx="12"/><text class="s i2" x="390" y="220" font-size="14" text-anchor="middle">纸张</text>
+  <rect x="468" y="40" width="124" height="150" rx="12" fill="#F4ECD8"/><text x="530" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#5B4636">读</text><rect class="ln" x="468" y="40" width="124" height="150" rx="12"/><text class="s i2" x="530" y="220" font-size="14" text-anchor="middle">羊皮纸</text>
+  <rect x="608" y="40" width="124" height="150" rx="12" fill="#CCE8CF"/><text x="670" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#2E3B2F">读</text><rect class="ln" x="608" y="40" width="124" height="150" rx="12"/><text class="s i2" x="670" y="220" font-size="14" text-anchor="middle">护眼绿</text>
+  <rect x="748" y="40" width="124" height="150" rx="12" fill="#DCE4EC"/><text x="810" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#2F3A45">读</text><rect class="ln" x="748" y="40" width="124" height="150" rx="12"/><text class="s i2" x="810" y="220" font-size="14" text-anchor="middle">雾蓝</text>
+  <rect x="888" y="40" width="124" height="150" rx="12" fill="#262624"/><text x="950" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#E8E6DC">读</text><rect class="ln" x="888" y="40" width="124" height="150" rx="12"/><text class="s i2" x="950" y="220" font-size="14" text-anchor="middle">夜间</text>
+  <rect x="1028" y="40" width="124" height="150" rx="12" fill="#000000"/><text x="1090" y="136" font-size="60" font-weight="700" text-anchor="middle" style="fill:#B8B6AE">读</text><rect class="ln" x="1028" y="40" width="124" height="150" rx="12"/><text class="s i2" x="1090" y="220" font-size="14" text-anchor="middle">墨黑</text>
+  
+</svg>
