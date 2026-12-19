@@ -38,7 +38,8 @@
 
 <img src="./docs/screenshots/reader.jpg" width="49%" alt="阅读页截图" /> <img src="./docs/screenshots/paged-night.jpg" width="49%" alt="翻页模式、双页、夜间主题截图" />
 <img src="./docs/screenshots/comments.jpg" width="49%" alt="段评截图" /> <img src="./docs/screenshots/moyu.jpg" width="49%" alt="摸鱼小窗截图" />
-<img src="./docs/screenshots/bookshelf.jpg" width="49%" alt="书架截图" /> <img src="./docs/screenshots/home-dark.jpg" width="49%" alt="发现页深色外观截图" />
+<img src="./docs/screenshots/channel-classic.jpg" width="49%" alt="经典频道截图：一本摊开的古籍" /> <img src="./docs/screenshots/channel-audio.jpg" width="49%" alt="听书频道截图：黑胶唱片台" />
+<img src="./docs/screenshots/channel-comic.jpg" width="49%" alt="漫画频道截图：杂志分镜版式" /> <img src="./docs/screenshots/bookshelf.jpg" width="49%" alt="书架截图" />
 
 <img src="./docs/readme/dl.svg" width="100%" alt="第十四回：安装包只三兆大，三个系统都能装。" />
 
