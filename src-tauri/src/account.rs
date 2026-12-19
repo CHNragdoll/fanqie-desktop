@@ -440,6 +440,9 @@ async fn build_items(entries: Vec<Entry>) -> R<Value> {
             // 服务端进度是万分比，本地统一用 0~1
             let ratio = (read_progress / if read_progress > 1.0 { 10000.0 } else { 1.0 }).min(1.0);
             let pick = |a: &Value, b: &Value| if truthy(a) { str_of(a) } else { str_of(b) };
+            // 请求时没有进度就传 item_id=0，详情会拿第 1 章填 real_chapter_order，那不是读到的章
+            let read_order = num(&item["real_chapter_order"]);
+            let last_update = num(&item["last_chapter_update_time"]) * 1000.0;
             json!({
                 "book": {
                     "id": id,
@@ -455,6 +458,10 @@ async fn build_items(entries: Vec<Entry>) -> R<Value> {
                 "lastReadChapterId": item_id,
                 "lastReadChapterTitle": if item_id.is_empty() { String::new() } else { str_of(&item["item_show_title"]) },
                 "progress": ratio,
+                // 读到的章在目录里的序号（从 0 数）、总章数、最新一章的更新时间，书架据此显示「x/y 章」和「更新」
+                "lastReadIndex": if item_id.is_empty() || read_order < 1.0 { Value::Null } else { json!(read_order as i64 - 1) },
+                "chapterCount": if num(&item["serial_count"]) > 0.0 { json!(num(&item["serial_count"]) as i64) } else { Value::Null },
+                "lastChapterAt": if last_update > 0.0 { json!(iso(last_update)) } else { Value::Null },
                 "addedAt": iso(e.added_ms),
                 "updatedAt": iso(read_ms),
             })
