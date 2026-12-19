@@ -15,6 +15,8 @@ use crate::util::{str_of, truthy, Req, R};
 
 const API_HOST: &str = "https://api5-normal-sinfonlinea.fqnovel.com";
 const PATH_PLAYBACK: &str = "/novel/player/multi_video_model/player/v1";
+/// 播放器弹幕层读的评论列表，{} 是分集 id
+const PATH_DANMAKU: &str = "/novel/commentapi/comment/list/{}/v1/";
 const REGISTER_URL: &str = "https://log5-applog-lq.fqnovel.com/service/2/device_register/";
 const AID: &str = "8662";
 const PACKAGE: &str = "com.phoenix.read";
@@ -42,6 +44,7 @@ struct Device {
     device_id: String,
     install_id: String,
     cdid: String,
+    openudid: String,
     /// 注册响应下发的游客 cookie
     ttreq: String,
     store_region: String,
@@ -132,6 +135,7 @@ async fn register() -> R<Device> {
         device_id,
         install_id,
         cdid,
+        openudid,
         ttreq: cookie(&res.headers, "ttreq"),
         store_region: cookie(&res.headers, "store-region"),
         store_region_src: cookie(&res.headers, "store-region-src"),
@@ -437,6 +441,154 @@ fn scramble(buf: &mut [u8], v2: bool) {
     }
 }
 
+// ------------------------------------------------------------------ 弹幕
+/// 普通接口的设备参数，顺序参与签名；ts、_rticket 由签名追加
+fn device_pairs(d: &Device) -> Vec<(String, String)> {
+    [
+        ("iid", d.install_id.as_str()),
+        ("device_id", &d.device_id),
+        ("ac", "wifi"),
+        ("channel", CHANNEL),
+        ("aid", AID),
+        ("app_name", "novelread"),
+        ("cdid", &d.cdid),
+        ("version_code", &REGISTER_VERSION_CODE.to_string()),
+        ("version_name", REGISTER_VERSION_NAME),
+        ("device_platform", "android"),
+        ("os", "android"),
+        ("ssmix", "a"),
+        ("device_type", MODEL),
+        ("device_brand", BRAND),
+        ("language", "zh"),
+        ("os_api", &OS_API.to_string()),
+        ("os_version", OS_VERSION),
+        ("manifest_version_code", &REGISTER_VERSION_CODE.to_string()),
+        ("resolution", RESOLUTION),
+        ("dpi", DPI),
+        ("update_version_code", &REGISTER_VERSION_CODE.to_string()),
+        ("host_abi", "arm64-v8a"),
+        ("dragon_device_type", "phone"),
+        ("pv_player", &REGISTER_VERSION_CODE.to_string()),
+        ("compliance_status", "0"),
+        ("need_personal_recommend", "1"),
+        ("player_so_load", "1"),
+        ("is_android_pad_screen", "0"),
+        ("openudid", &d.openudid),
+    ]
+    .iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect()
+}
+
+/// 用匿名设备发一个 JSON POST，返回解析后的响应
+async fn post_json(d: &Device, path: &str, body: &Value) -> R<Value> {
+    let body = body.to_string().into_bytes();
+    let now = now_ms();
+    let (query, signed) = crate::hgsign::sign_request(&device_pairs(d), now, Some(&body))?;
+    let url = format!("{API_HOST}{path}?{query}");
+    let mut req = Req::get(&url)
+        .headers(signed)
+        .header("User-Agent", user_agent(REGISTER_VERSION_CODE))
+        .header("x-ss-dp", AID)
+        .header("lc", "101")
+        .header("x-reading-request", format!("{now}-{}", rand::random::<u32>() & 0x7fff_ffff));
+    if !d.ttreq.is_empty() {
+        req = req.header("Cookie", guest_cookie(d));
+    }
+    let res = req.post(body).timeout(TIMEOUT).send().await?;
+    if res.status != 200 {
+        return Err(format!("红果接口返回 HTTP {}", res.status));
+    }
+    serde_json::from_slice(&res.body).map_err(|e| format!("红果接口响应不是 JSON：{e}"))
+}
+
+/// 一段弹幕。服务端按播放时间分段：从 start_ms 所在的那段读起，cursor 是上一段返回的服务端游标（首段为空）。
+/// duration_ms 要给真实时长，否则会一直翻空段。服务端只下发精选的一部分（一集几十到几百条）。
+/// 部分匿名设备拿不到列表（统计有条数、列表为空），这时换新设备重读
+pub async fn danmaku(series_id: &str, video_id: &str, start_ms: u64, duration_ms: u64, cursor: &str) -> R<Value> {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(series_id) || !digits(video_id) {
+        return Err("剧集或分集 id 无效".into());
+    }
+    let body = json!({
+        "aid": 8662, "comment_source": 601, "server_channel": 1000, "comment_type": 20,
+        "compliance_status": 0, "count": 90, "cursor": cursor, "group_id": video_id, "group_type": 30, "sort": 1,
+        "business_param": {
+            "book_id": series_id, "start_offset_time": start_ms,
+            "playlet_item_duration": if duration_ms > 0 { duration_ms } else { 60 * 60 * 1000 },
+            "need_danmaku_guide_type": [1, 3, 4, 2],
+        },
+    });
+    let path = PATH_DANMAKU.replace("{}", video_id);
+    let mut page = Value::Null;
+    for round in 0..=DEVICE_RESETS {
+        let d = device(round > 0).await?;
+        page = parse_danmaku(&post_json(&d, &path, &body).await?, start_ms, duration_ms)?;
+        if !page["denied"].as_bool().unwrap_or(false) {
+            break;
+        }
+        crate::applog!("红果弹幕对当前匿名设备只给统计不给列表，换新设备重试");
+    }
+    if let Some(m) = page.as_object_mut() {
+        m.remove("denied");
+    }
+    Ok(page)
+}
+
+fn parse_danmaku(payload: &Value, start_ms: u64, duration_ms: u64) -> R<Value> {
+    let code = str_of(&payload["code"]);
+    if !code.is_empty() && code != "0" {
+        return Err(format!("红果弹幕接口错误（{code}）：{}", str_of(&payload["message"])));
+    }
+    let data = &payload["data"];
+    let mut items: Vec<Value> = data["data_list"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|row| {
+            let c = &row["comment"];
+            let offset = c["expand"]["offset_time"].as_i64().or_else(|| str_of(&c["expand"]["offset_time"]).parse().ok())?;
+            let text = str_of(&c["common"]["content"]["text"]).trim().to_string();
+            (offset >= 0 && !text.is_empty()).then(|| {
+                json!({
+                    "id": str_of(&c["comment_id"]),
+                    "text": text,
+                    "offsetMs": offset,
+                    "likes": c["stat"]["digg_count"].as_i64().unwrap_or(0),
+                    "plusOnes": c["stat"]["add_one_count"].as_i64().unwrap_or(0),
+                })
+            })
+        })
+        .collect();
+    items.sort_by_key(|d| d["offsetMs"].as_i64());
+    let cursor = str_of(&data["common_list_info"]["cursor"]);
+    // 游标本身是一段 JSON，描述了这一段的范围和总数
+    let window: Value = serde_json::from_str(&cursor).unwrap_or(Value::Null);
+    let next = data["extra"]["next_query_danmaku_list_time"].as_u64().unwrap_or(0);
+    // 下一段不往前走或越过片尾就停，免得一直翻
+    let has_more = truthy(&data["common_list_info"]["has_more"]) && next > start_ms && (duration_ms == 0 || next < duration_ms);
+    // danmaku_window_count 按 30 秒一窗给条数；本段范围内有条数却一条没给，说明这台设备被拒
+    let (from, to) = (window["start_offset_time"].as_u64().unwrap_or(start_ms), window["end_offset_time"].as_u64().unwrap_or(0));
+    let expected: u64 = window["danmaku_window_count"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(k, _)| k.parse::<u64>().is_ok_and(|t| t >= from && t < to))
+        .filter_map(|(_, n)| n.as_u64())
+        .sum();
+    let denied = items.is_empty() && expected > 0;
+    Ok(json!({
+        "items": items,
+        "startMs": window["start_offset_time"].as_u64().unwrap_or(start_ms),
+        "endMs": window["end_offset_time"].as_u64().unwrap_or(0),
+        "total": window["danmaku_count"].as_u64().unwrap_or(0),
+        "hasMore": has_more,
+        "nextMs": next,
+        "cursor": cursor,
+        "denied": denied,
+    }))
+}
+
 // ------------------------------------------------------------------ 播放
 // 分集流是 CENC 加密的 MP4，网页播放器放不了。前端拿 drama:// 地址给 <video>，
 // 这里按 Range 回源取同一段字节、就地解密后返回，拖动进度也只取需要的那段。
@@ -657,6 +809,38 @@ async fn respond(req: &tauri::http::Request<Vec<u8>>) -> R<HttpResponse> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn 解析弹幕段() {
+        let cursor = r#"{"start_offset_time":30000,"end_offset_time":60000,"danmaku_count":8093}"#;
+        let payload = json!({"code": 0, "data": {
+            "data_list": [
+                {"comment": {"comment_id": "2", "common": {"content": {"text": " 后来的 "}}, "expand": {"offset_time": 45000}, "stat": {"digg_count": 3, "add_one_count": 1}}},
+                {"comment": {"comment_id": "1", "common": {"content": {"text": "先来的"}}, "expand": {"offset_time": "31000"}, "stat": {}}},
+                {"comment": {"comment_id": "3", "common": {"content": {"text": ""}}, "expand": {"offset_time": 40000}}},
+                {"comment": {"comment_id": "4", "common": {"content": {"text": "没时间"}}, "expand": {}}},
+            ],
+            "common_list_info": {"cursor": cursor, "has_more": true},
+            "extra": {"next_query_danmaku_list_time": 60000},
+        }});
+        let v = parse_danmaku(&payload, 30000, 166_000).unwrap();
+        let texts: Vec<_> = v["items"].as_array().unwrap().iter().map(|d| d["text"].as_str().unwrap()).collect();
+        assert_eq!(texts, ["先来的", "后来的"]);
+        assert_eq!(v["items"][1]["likes"], 3);
+        assert_eq!((v["startMs"].as_u64(), v["endMs"].as_u64(), v["total"].as_u64()), (Some(30000), Some(60000), Some(8093)));
+        assert_eq!((v["hasMore"].as_bool(), v["nextMs"].as_u64()), (Some(true), Some(60000)));
+        // 下一段越过片尾就不再翻
+        assert_eq!(parse_danmaku(&payload, 30000, 50_000).unwrap()["hasMore"], false);
+        assert_eq!(v["denied"], false);
+        assert!(parse_danmaku(&json!({"code": 4, "message": "x"}), 0, 0).is_err());
+        // 统计说本段有弹幕、列表却是空的：设备被拒
+        let window = r#"{"start_offset_time":0,"end_offset_time":64000,"danmaku_window_count":{"0":30,"30000":27,"90000":5}}"#;
+        let empty = json!({"code": 0, "data": {"data_list": [], "common_list_info": {"cursor": window, "has_more": true}}});
+        assert_eq!(parse_danmaku(&empty, 0, 166_000).unwrap()["denied"], true);
+        let quiet = r#"{"start_offset_time":64001,"end_offset_time":90000,"danmaku_window_count":{"0":30,"90000":5}}"#;
+        let empty = json!({"code": 0, "data": {"data_list": [], "common_list_info": {"cursor": quiet}}});
+        assert_eq!(parse_danmaku(&empty, 64001, 166_000).unwrap()["denied"], false);
+    }
 
     #[test]
     fn 解析_range_并按块截断() {

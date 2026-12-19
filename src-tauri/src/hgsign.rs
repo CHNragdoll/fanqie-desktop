@@ -1,4 +1,5 @@
-//! 红果短剧 App（com.phoenix.read，aid 8662）播放接口的签名：x-khronos / x-helios / x-medusa。
+//! 红果短剧 App（com.phoenix.read，aid 8662）的请求签名：播放接口用 x-khronos / x-helios / x-medusa，
+//! 其余接口（弹幕、搜索、详情等）再加 x-gorgon / x-ladon / x-argus。
 //! 签名库 v04.10.03，与番茄（appsign，v04.06）同一族算法，换了常量、f13 摘要、加密位映射和消息布局；
 //! 通用原语复用 appsign。
 //! 逐字节移植自 beilunyang/openhongguo（Apache-2.0）internal/protocol/sign，单测向量取自该仓库。
@@ -658,6 +659,104 @@ pub fn sign(
     Err("红果播放签名找不到可用的摘要分支".into())
 }
 
+// ------------------------------------------------------------------ x-gorgon
+fn rc4(data: &[u8], key: &[u8]) -> Vec<u8> {
+    let mut s: [u8; 256] = std::array::from_fn(|i| i as u8);
+    let mut j = 0usize;
+    for i in 0..256 {
+        j = (j + s[i] as usize + key[i % key.len()] as usize) & 255;
+        // 与签名库一致：只赋值不交换
+        s[i] = s[j];
+    }
+    let (mut i, mut j) = (0usize, 0usize);
+    data.iter()
+        .map(|v| {
+            i += 1;
+            let x = s[i & 255];
+            j += x as usize;
+            let y = s[j & 255];
+            s[i & 255] = y;
+            v ^ s[(y as usize + y as usize) & 255]
+        })
+        .collect()
+}
+
+/// x-gorgon；flags 是 x-medusa 字段 10，前两字节参与密钥并明文带在第 4、5 字节
+fn gorgon(query: &str, body: Option<&[u8]>, khronos: u32, random: u32, flags: &[u8; 8]) -> String {
+    let query_md5 = md5(query.as_bytes());
+    let body_md5 = body.map(md5).unwrap_or([0; 16]);
+    let mut input = Vec::with_capacity(20);
+    input.extend_from_slice(&query_md5[..4]);
+    input.extend_from_slice(&body_md5[..4]);
+    input.extend_from_slice(&[0; 4]);
+    input.extend_from_slice(&(SDK_CODE as u32).to_le_bytes());
+    input.extend_from_slice(&khronos.to_be_bytes());
+    let key = [0x4a, flags[0], 0x16, (random >> 8) as u8, 0x47, 0x6c, flags[1], random as u8];
+    let mut out = rc4(&input, &key);
+    let n = out.len();
+    for i in 0..n {
+        let swapped = out[i].rotate_left(4);
+        let next = if i + 1 < n { out[i + 1] } else { out[0] };
+        out[i] = !((next ^ swapped).reverse_bits() ^ 20);
+    }
+    let mut result = vec![0x84, 0x04, random as u8, (random >> 8) as u8, flags[0], flags[1]];
+    result.extend(out);
+    hex::encode(result)
+}
+
+/// 普通接口的签名：pairs 后面追加 ts 和 _rticket（按签名库能处理的 f13 变体挑毫秒），返回查询串和全部签名头。
+/// body 为 None 是 GET
+pub fn sign_request(
+    pairs: &[(String, String)],
+    now_ms: u64,
+    body: Option<&[u8]>,
+) -> R<(String, Vec<(String, String)>)> {
+    let device_id = pair(pairs, "device_id").to_string();
+    for offset in 0..256 {
+        let ticket = now_ms + offset;
+        let khronos = (ticket / 1000) as u32;
+        let mut with_ticket = pairs.to_vec();
+        with_ticket.push(("ts".into(), khronos.to_string()));
+        with_ticket.push(("_rticket".into(), ticket.to_string()));
+        let query = encode_query(&with_ticket);
+        let Some(input) = medusa_input(&query, body, khronos) else {
+            continue;
+        };
+        let r: [u32; 5] = rand::random();
+        let rnd = MedusaRandom {
+            message: r[0] & 0x7fff_ffff,
+            key: r[1] & 0x7fff_ffff,
+            packed: r[2] & 0x7fff_ffff,
+        };
+        let mut env = process_env().clone();
+        env.device = medusa_device(&with_ticket, &device_id);
+        let mut headers: Vec<(String, String)> = [
+            ("Accept", "application/json; charset=utf-8,application/x-protobuf".to_string()),
+            ("x-xs-from-web", "0".into()),
+            ("x-ss-req-ticket", ticket.to_string()),
+            ("x-tt-request-tag", "t=0;n=0".into()),
+            ("sdk-version", "2".into()),
+            ("passport-sdk-version", "50561".into()),
+            ("x-vc-bdturing-sdk-version", "3.7.2.cn".into()),
+            ("x-khronos", khronos.to_string()),
+            ("x-ladon", base64_encode(&khronos.to_be_bytes())),
+            ("x-argus", base64_encode(&khronos.to_le_bytes())),
+            ("x-gorgon", gorgon(&query, body, khronos, r[3] & 0xffff, &env.flags())),
+            ("x-helios", helios_with(khronos, r[4], APP_ID, LICENSE)),
+            ("x-medusa", assemble_medusa(&input, &device_id, &env, rnd)),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        if let Some(b) = body {
+            headers.push(("Content-Type".into(), "application/json; charset=UTF-8".into()));
+            headers.push(("x-ss-stub".into(), hex::encode_upper(md5(b))));
+        }
+        return Ok((query, headers));
+    }
+    Err("红果请求签名找不到可用的摘要分支".into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -744,6 +843,36 @@ mod tests {
             n += 1;
         }
         assert!(n >= 8, "只有 {n} 条向量");
+    }
+
+    #[test]
+    fn gorgon与签名库一致() {
+        let mut n = 0;
+        for line in lines(include_str!("testdata/hongguo_headers_v5.tsv")) {
+            let cols: Vec<&str> = line.split('\t').collect();
+            let query = &cols[0][cols[0].find('?').unwrap() + 1..];
+            let body = (cols[1] != "-").then(|| hex::decode(cols[1]).unwrap());
+            let ts: u32 = cols[2].parse().unwrap();
+            let g = hex::decode(cols[3]).unwrap();
+            let random = g[2] as u32 | (g[3] as u32) << 8;
+            assert_eq!(gorgon(query, body.as_deref(), ts, random, &EMULATOR_FLAGS), cols[3]);
+            n += 1;
+        }
+        assert!(n >= 8);
+    }
+
+    #[test]
+    fn 普通请求签名追加时间并覆盖请求体() {
+        let pairs = vec![("aid".to_string(), "8662".to_string()), ("device_id".into(), "7100000000000001".into())];
+        let (query, headers) = sign_request(&pairs, 1_794_000_000_123, Some(br#"{"a":1}"#)).unwrap();
+        let get = |k: &str| headers.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone()).unwrap_or_default();
+        let ticket = get("x-ss-req-ticket");
+        assert!(query.starts_with("aid=8662&device_id=7100000000000001&ts=") && query.ends_with(&format!("&_rticket={ticket}")), "{query}");
+        assert_eq!(get("x-khronos"), (ticket.parse::<u64>().unwrap() / 1000).to_string());
+        assert_eq!(get("x-ss-stub"), hex::encode_upper(md5(br#"{"a":1}"#)));
+        assert!(get("x-gorgon").starts_with("8404") && !get("x-medusa").is_empty());
+        let (_, get_headers) = sign_request(&pairs, 1_794_000_000_123, None).unwrap();
+        assert!(get_headers.iter().all(|(k, _)| k != "x-ss-stub" && k != "Content-Type"));
     }
 
     #[test]
