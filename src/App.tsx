@@ -6,6 +6,7 @@ import Bookshelf from './pages/Bookshelf';
 import BookDetail from './pages/BookDetail';
 import Reader from './pages/Reader';
 import Moyu from './pages/Moyu';
+import Drama from './pages/Drama';
 import LoginModal from './components/LoginModal';
 
 export default function App() {
@@ -19,6 +20,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/bookshelf" element={<Bookshelf />} />
+          <Route path="/drama" element={<Drama />} />
           <Route path="/book/:id" element={<BookDetail />} />
         </Route>
       </Routes>

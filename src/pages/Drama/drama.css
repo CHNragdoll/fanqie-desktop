@@ -1,0 +1,25 @@
+/* ───────── 短剧列表 ───────── */
+.drama-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.drama-cover { position: relative; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: var(--bg-card); }
+.drama-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.drama-heat {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; font-size: 11px; color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.drama-land {
+  position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px; font-size: 11px; color: #fff;
+  background: rgba(0, 0, 0, .45); backdrop-filter: blur(6px);
+}
+.drama-search-head { display: flex; align-items: center; justify-content: space-between; margin: -8px 0 16px; font-size: 13px; color: var(--text-secondary); }
+.drama-search-head button { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; }
+.drama-continue { margin-bottom: 20px; }
+.drama-continue-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.drama-continue-item {
+  flex: none; width: 220px; display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; border: 0;
+  background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; text-align: left; transition: background .15s;
+}
+.drama-continue-item:hover { background: var(--bg-card); }
+.drama-continue-item img { width: 42px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--bg-card); flex: none; }
+.drama-continue-item span { min-width: 0; }
+.drama-continue-item b { display: block; font-family: var(--font-serif); font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drama-continue-item small { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 4px; }

@@ -39,6 +39,8 @@ const fallback: NativeAPI = {
   audioPlayInfo: () => Promise.reject(new Error('请在桌面客户端中听书')),
   audioTimepoints: noopArr,
   audioNarration: () => Promise.reject(new Error('请在桌面客户端中听书')),
+  dramaRank: () => Promise.resolve({ contents: [], items: [], hasMore: false, nextOffset: 0, session: '' }),
+  dramaSearch: () => Promise.resolve({ items: [], hasMore: false, nextOffset: 0 }),
   categories: () => Promise.resolve([]),
   ranking: noop,
   rankBoards: noopArr,
@@ -113,6 +115,8 @@ export const audioTones = api.audioTones.bind(api);
 export const audioPlayInfo = api.audioPlayInfo.bind(api);
 export const audioTimepoints = api.audioTimepoints.bind(api);
 export const audioNarration = api.audioNarration.bind(api);
+export const dramaRank = api.dramaRank.bind(api);
+export const dramaSearch = api.dramaSearch.bind(api);
 export const commentEmojis = api.commentEmojis.bind(api);
 export const categories = api.categories.bind(api);
 export const ranking = api.ranking.bind(api);

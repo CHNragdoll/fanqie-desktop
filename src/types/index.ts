@@ -194,6 +194,50 @@ export interface AudioNarration {
   points: AudioTimepoint[];
 }
 
+/** 榜单、搜索里的一部短剧 */
+export interface DramaSummary {
+  id: string;
+  title: string;
+  cover: string;
+  episodeCount: number;
+  vertical: boolean;
+  /** 评分，可能为空 */
+  score: string;
+  subTitle: string;
+  categories: string[];
+  /** 「都市爱情」这类题材标签 */
+  kind: string;
+  actors: string[];
+  /** 「5289万热度」这类推荐语 */
+  heat: string;
+  intro: string;
+  copyright: string;
+  firstVideoId: string;
+}
+
+/** 榜单的一档选项：大类（真人剧、漫剧等）下面挂着子榜 */
+export interface DramaRankContent {
+  id: string;
+  name: string;
+  selected: boolean;
+  boards: { id: string; name: string; selected: boolean }[];
+}
+
+/** 榜单一页。翻页时带上 nextOffset、session 和已经展示过的剧 id */
+export interface DramaRankPage {
+  contents: DramaRankContent[];
+  items: DramaSummary[];
+  hasMore: boolean;
+  nextOffset: number;
+  session: string;
+}
+
+export interface DramaSearchPage {
+  items: DramaSummary[];
+  hasMore: boolean;
+  nextOffset: number;
+}
+
 /** 段评或回复 */
 export interface ParaComment {
   id: string;

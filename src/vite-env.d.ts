@@ -25,6 +25,8 @@ interface NativeAPI {
   audioPlayInfo(itemId: string, toneId: number): Promise<{ url: string; backupUrl: string }>;
   audioTimepoints(bookId: string, itemId: string, toneId: number): Promise<import('./types').AudioTimepoint[]>;
   audioNarration(bookId: string, itemId: string, abookId: string): Promise<import('./types').AudioNarration>;
+  dramaRank(content: string, board: string, offset: number, session: string, seen: string[]): Promise<import('./types').DramaRankPage>;
+  dramaSearch(query: string, offset: number): Promise<import('./types').DramaSearchPage>;
   categories(): Promise<{ id: string; name: string; children: { id: string; name: string }[] }[]>;
   ranking(rankId?: string, page?: number): Promise<import('./types').SearchResult>;
   rankBoards(): Promise<import('./types').RankBoardMeta[]>;
