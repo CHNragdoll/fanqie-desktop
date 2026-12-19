@@ -501,7 +501,25 @@ pub async fn update_cloud_progress(book_id: &str, item_id: &str, index: i64, pro
             "genre_type": 0,
         });
         let json = request_json(&format!("{BASE}/api/reader/book/update_progress"), Opts { body: Some(body), ..Default::default() }).await?;
-        check_code(&json, "同步进度")
+        check_code(&json, "同步进度")?;
+        // 手机 App 不看上面的网页进度，开书时按这里的 chapter_index（从 0 数）定位；
+        // 只有比手机上这本书的最后阅读时间新才会被采用。接口参考 MyDouyin 的 internal/fq/cloud_progress.go
+        let body = json!({
+            "books": [{
+                "book_id": book_id,
+                "book_id_str": book_id,
+                "book_type": 0,
+                "item_id": item_id,
+                "chapter_index": index,
+                // 换章时上报，章内位置在开头
+                "progress_rate": "0.0000",
+                "para_index": 0,
+                "read_timestamp_ms": chrono::Utc::now().timestamp_millis(),
+            }],
+            "write_mode": 1,
+        });
+        let json = request_json(&format!("{BASE}/reading/bookapi/read_progress/upload/v1/?{SHELF_PARAMS}"), Opts { body: Some(body), ..Default::default() }).await?;
+        check_code(&json, "同步手机进度")
     }
     .await;
     // 进度同步出问题时只能从这里看出电脑到底传没传、传的哪一章
