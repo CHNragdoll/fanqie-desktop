@@ -22,7 +22,7 @@ const loggedIn = () => !!useAccount.getState().user;
 
 const errMsg = (err: unknown) => (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 
-/** 云端书架为准；同一本书本地读得更新时保留本地进度 */
+/** 云端书架为准；同一本书本地读得更新时保留本地进度（连同没传上去的标记，留给 sync 补传） */
 function merge(cloud: BookshelfItem[], local: BookshelfItem[]): BookshelfItem[] {
   const localMap = new Map(local.map((i) => [i.book.id, i]));
   return cloud.map((c) => {
@@ -32,9 +32,22 @@ function merge(cloud: BookshelfItem[], local: BookshelfItem[]): BookshelfItem[] 
     const localNewer = !!l.lastReadChapterId && (!c.lastReadChapterId || l.updatedAt > c.updatedAt);
     const sameChapter = c.lastReadChapterId === l.lastReadChapterId;
     return localNewer
-      ? { ...c, book, lastReadChapterId: l.lastReadChapterId, lastReadChapterTitle: l.lastReadChapterTitle, lastReadParaIndex: l.lastReadParaIndex, progress: l.progress, updatedAt: l.updatedAt }
-      : { ...c, book, lastReadChapterTitle: c.lastReadChapterTitle || (sameChapter ? l.lastReadChapterTitle : ''), lastReadParaIndex: sameChapter ? l.lastReadParaIndex : undefined };
+      ? { ...c, book, lastReadChapterId: l.lastReadChapterId, lastReadChapterTitle: l.lastReadChapterTitle, lastReadParaIndex: l.lastReadParaIndex, lastReadIndex: l.lastReadIndex, cloudPending: l.cloudPending, progress: l.progress, updatedAt: l.updatedAt }
+      : { ...c, book, lastReadChapterTitle: c.lastReadChapterTitle || (sameChapter ? l.lastReadChapterTitle : ''), lastReadParaIndex: sameChapter ? l.lastReadParaIndex : undefined, lastReadIndex: sameChapter ? l.lastReadIndex : undefined };
   });
+}
+
+/** 把一本书的本地进度传到云端；成功且这期间没再换章，才清掉待上传标记 */
+async function pushProgress(bookId: string, chapterId: string, index: number, progress: number, set: (s: Partial<BookshelfState>) => void, get: () => BookshelfState) {
+  try {
+    await api.updateCloudProgress(bookId, chapterId, index, progress);
+  } catch (err) {
+    // 进度同步失败不打扰阅读，标记留着，下次同步时补传
+    console.warn('进度同步失败', err);
+    return;
+  }
+  const now = get().items.find((i) => i.book.id === bookId);
+  if (now?.cloudPending && now.lastReadChapterId === chapterId) set({ items: await api.updateBookshelfItem(bookId, { cloudPending: false }) });
 }
 
 export const useBookshelf = create<BookshelfState>((set, get) => ({
@@ -57,6 +70,8 @@ export const useBookshelf = create<BookshelfState>((set, get) => ({
       const cloud = await api.getCloudShelf();
       const items = await api.replaceBookshelf(merge(cloud, await api.getBookshelf()));
       set({ items });
+      // 之前没传上去的进度（断网、登录失效、上传途中关了 App）在这里补传，否则手机上一直是旧进度
+      items.filter((i) => i.cloudPending && i.lastReadChapterId).forEach((i) => pushProgress(i.book.id, i.lastReadChapterId, i.lastReadIndex ?? 0, i.progress, set, get));
     } catch (err) {
       message.error(`书架同步失败：${errMsg(err)}`);
     } finally {
@@ -119,15 +134,15 @@ export const useBookshelf = create<BookshelfState>((set, get) => ({
     const items = await api.updateBookshelfItem(bookId, {
       lastReadChapterId: chapterId,
       lastReadChapterTitle: chapterTitle,
+      lastReadIndex: index,
       progress,
       // 换章从头读；同一章重新打开保留章内位置
       ...(prev?.lastReadChapterId !== chapterId && { lastReadParaIndex: 0 }),
+      // 先记成待上传，传成功再清掉；传失败或中途关掉 App，下次同步时补传
+      ...(loggedIn() && { cloudPending: true }),
     });
     set({ items });
-    if (loggedIn()) {
-      // 进度同步失败不打扰阅读，下次同步时以本地较新的进度为准
-      api.updateCloudProgress(bookId, chapterId, index, progress).catch((err) => console.warn('进度同步失败', err));
-    }
+    if (loggedIn()) pushProgress(bookId, chapterId, index, progress, set, get);
   },
 
   savePosition: async (bookId, chapterId, paraIndex) => {
