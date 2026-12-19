@@ -298,6 +298,23 @@ fn https_(u: &Value) -> String {
     }
 }
 
+// 评论服务的异常响应可能使用 Code / Message 或只带 BaseResp。
+fn comment_data(mut payload: Value) -> R<Value> {
+    let code = [&payload["code"], &payload["Code"], &payload["BaseResp"]["StatusCode"]]
+        .into_iter()
+        .find(|v| !v.is_null())
+        .and_then(|v| str_of(v).parse::<i64>().ok())
+        .ok_or("评论接口响应缺少有效状态码")?;
+    if code == 103006 {
+        return Err("番茄登录已失效，请重新登录".into());
+    }
+    if code != 0 {
+        let message = str_of(util::or(&[&payload["message"], &payload["Message"], &payload["BaseResp"]["StatusMessage"]]));
+        return Err(if message.is_empty() { format!("评论接口错误 {code}") } else { format!("{message}（{code}）") });
+    }
+    Ok(payload["data"].take())
+}
+
 // 配图：web_uri 是 300 宽的缩略图，web_url 是原图；动图（image_type 2）只有一个 dynamic_url
 fn comment_images(content: &Value) -> Value {
     let list = content["image_data_list"]["image_data"].as_array().cloned().unwrap_or_default();
@@ -754,43 +771,43 @@ impl AppApi {
         Ok(json!({ "books": books, "total": total, "hasMore": truthy(&payload["has_more"]) }))
     }
 
-    // ----- 段评（不需要登录；签名只覆盖 URL，写操作才把 body 一起签）
+    // ----- 段评（不需要登录）
     // 读接口带上 Cookie 才知道「我赞过没有」；写接口必须带
     async fn comment_call(&self, path: &str, body: Option<Value>, write: bool, host: &str, cookie: &str) -> R<Value> {
         let rd = self.ready().await?;
         if write && cookie.is_empty() {
             return Err("请先登录番茄账号".into());
         }
-        let url = format!("{host}{path}?{}", build_query(&rd.device, &[("compliance_status", "0".into())]));
         let buf = body.map(|b| serde_json::to_vec(&b).unwrap_or_default());
-        let mut req = Req::get(&url)
-            .headers(sign_request(&url, if write { buf.as_deref() } else { None }))
-            .header("User-Agent", APP_UA)
-            .header("Accept", "*/*")
-            .timeout(15);
+        let extra = [("compliance_status", "0".into())];
+        let url;
+        let mut req = if !write && buf.is_some() {
+            // 段评列表用旧签名会返回 110001。新版签名已包含 JSON Content-Type。
+            let signed = crate::appsign::sign(
+                &content_pairs(&rd.device, &extra), &rd.device.device_id, V2_VERSION_NAME, buf.as_deref(),
+            );
+            url = format!("{host}{path}?{}", signed.query);
+            Req::get(&url)
+                .headers(signed.headers)
+                .header("User-Agent", V2_UA)
+        } else {
+            url = format!("{host}{path}?{}", build_query(&rd.device, &extra));
+            let req = Req::get(&url).headers(sign_request(&url, buf.as_deref())).header("User-Agent", APP_UA);
+            if write { req.header("Content-Type", "application/json; charset=utf-8") } else { req }
+        };
+        req = req.header("Accept", "*/*").timeout(15);
         if !cookie.is_empty() {
             req = req.header("Cookie", cookie);
         }
         if let Some(b) = buf {
-            req = req.header("Content-Type", "application/json; charset=utf-8").post(b);
+            req = req.post(b);
         }
         let res = req.send().await?;
         if res.body.is_empty() {
             return Err("评论接口返回空响应".into());
         }
         let payload = parse_json(&res.body)?;
-        let code = num(&payload["code"]);
-        if code == 103006.0 {
-            return Err("番茄登录已失效，请重新登录".into());
-        }
-        if code != 0.0 {
-            return Err(if truthy(&payload["message"]) {
-                str_of(&payload["message"])
-            } else {
-                format!("评论接口错误 {}", str_of(&payload["code"]))
-            });
-        }
-        Ok(if truthy(&payload["data"]) { payload["data"].clone() } else { json!({}) })
+        comment_data(payload)
     }
 
     /// { 段落idx: 评论数 }
@@ -1106,6 +1123,17 @@ impl AppApi {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn comment_errors_are_not_empty_pages() {
+        let error = json!({"Code":110001,"Message":"未知异常","BaseResp":{"StatusCode":110001}});
+        assert!(comment_data(error).unwrap_err().contains("110001"));
+        assert!(comment_data(json!({"BaseResp":{"StatusCode":110001}})).is_err());
+        assert!(comment_data(json!({})).is_err());
+        assert!(comment_data(json!({"code":103006})).unwrap_err().contains("登录"));
+        let empty = json!({"data_list":[]});
+        assert_eq!(comment_data(json!({"code":0,"data":empty})).unwrap(), empty);
+    }
 
     fn comment(user_id: &str, creator_id: Value) -> Value {
         json!({

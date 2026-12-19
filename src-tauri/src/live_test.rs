@@ -142,3 +142,22 @@ fn live_听书长章节() {
     });
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// #27：计数正常时也要验证列表能实际读到评论。
+#[test]
+#[ignore]
+fn live_段评列表() {
+    tauri::async_runtime::block_on(async {
+        let api = AppApi::new();
+        let item = "7654999479187145278";
+        let book = "7639391579949517886";
+        let stats = api.comment_stats(item, "").await.expect("段评统计");
+        let (idx, _) = stats.as_object().unwrap().iter()
+            .max_by_key(|(_, count)| count.as_u64()).expect("章节应有段评");
+        let para = idx.parse().unwrap();
+        for sort in [1, 3] {
+            let page = api.comment_list(item, book, para, "", sort, "").await.expect("段评列表");
+            assert!(util::truthy(&page["comments"][0]["id"]), "段落 {para} 排序 {sort} 未返回评论");
+        }
+    });
+}
