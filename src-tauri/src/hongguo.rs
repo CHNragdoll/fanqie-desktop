@@ -1,0 +1,514 @@
+//! 短剧取流：番茄自己的身份（aid 1967）请求播放接口只拿到空包，改用红果 App（com.phoenix.read，aid 8662）
+//! 的匿名设备请求分集播放模型，解出各清晰度地址和 CENC 内容密钥。
+//! 流程、设备画像和解析规则移植自 beilunyang/openhongguo（Apache-2.0）。
+
+use std::io::{Read, Write};
+
+use serde_json::{json, Map, Value};
+use tokio::sync::Mutex;
+
+use crate::crypto::{sha512, tt_encrypt};
+use crate::util::{str_of, truthy, Req, R};
+
+const API_HOST: &str = "https://api5-normal-sinfonlinea.fqnovel.com";
+const PATH_PLAYBACK: &str = "/novel/player/multi_video_model/player/v1";
+const REGISTER_URL: &str = "https://log5-applog-lq.fqnovel.com/service/2/device_register/";
+const AID: &str = "8662";
+const PACKAGE: &str = "com.phoenix.read";
+// 设备按 7.3.9.32 注册，播放请求按 7.4.3.32 发（与抓包一致）
+const REGISTER_VERSION_NAME: &str = "7.3.9.32";
+const REGISTER_VERSION_CODE: u32 = 73932;
+const PLAYBACK_VERSION_NAME: &str = "7.4.3.32";
+const PLAYBACK_VERSION_CODE: &str = "74332";
+// 一台装小米应用商店版的 Xiaomi 14
+const BRAND: &str = "Xiaomi";
+const MODEL: &str = "23127PN0CC";
+const OS_VERSION: &str = "14";
+const OS_API: u32 = 34;
+const BUILD: &str = "UKQ1.230804.001";
+const RESOLUTION: &str = "1200*2670";
+const DPI: &str = "460";
+const CHANNEL: &str = "xiaomi_8662_64";
+const TIMEOUT: u64 = 20;
+/// 播放接口会对用过一阵的匿名设备返回空包（2026-10-29 起），空包时换新设备，一次取流最多换这么多台
+const DEVICE_RESETS: usize = 2;
+const EMPTY: &str = "红果播放接口返回空响应";
+
+#[derive(Clone)]
+struct Device {
+    device_id: String,
+    install_id: String,
+    cdid: String,
+    /// 注册响应下发的游客 cookie
+    ttreq: String,
+    store_region: String,
+    store_region_src: String,
+}
+
+/// 匿名设备只放内存：取流资格很快过期，留着也没用
+static DEVICE: Mutex<Option<Device>> = Mutex::const_new(None);
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn uuid() -> String {
+    let mut b: [u8; 16] = rand::random();
+    b[6] = (b[6] & 0x0F) | 0x40;
+    b[8] = (b[8] & 0x3F) | 0x80;
+    let h = hex::encode(b);
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+}
+
+fn user_agent(version_code: impl std::fmt::Display) -> String {
+    format!(
+        "{PACKAGE}/{version_code} (Linux; U; Android {OS_VERSION}; zh_CN; {MODEL}; Build/{BUILD}; \
+         Cronet/TTNetVersion:8d40f833 2026-03-03 QuicVersion:21ac1950 2025-11-18)"
+    )
+}
+
+fn register_body(cdid: &str, openudid: &str, req_id: &str) -> Value {
+    let gen_time = now_ms();
+    let oaid = uuid();
+    json!({
+        "magic_tag": "ss_app_log",
+        "header": {
+            "display_name": "红果免费短剧", "update_version_code": REGISTER_VERSION_CODE,
+            "manifest_version_code": REGISTER_VERSION_CODE, "app_version_minor": REGISTER_VERSION_NAME,
+            "aid": 8662, "channel": CHANNEL, "package": PACKAGE, "app_version": REGISTER_VERSION_NAME,
+            "version_code": REGISTER_VERSION_CODE, "os": "Android", "os_version": OS_VERSION, "os_api": OS_API,
+            "device_model": MODEL, "device_brand": BRAND, "device_manufacturer": BRAND, "cpu_abi": "arm64-v8a",
+            "language": "zh", "timezone": 8, "access": "wifi", "region": "CN", "tz_name": "Asia/Shanghai",
+            "tz_offset": 28800, "cdid": cdid, "openudid": openudid, "clientudid": uuid(),
+            "ipv6_list": [], "sim_serial_number": [],
+            "oaid": {
+                "req_id": oaid, "hw_id_version_code": "0", "take_ms": "6", "is_track_limited": "false",
+                "query_times": "1", "id": oaid, "time": (gen_time - 200).to_string(),
+            },
+            "oaid_may_support": true, "req_id": req_id, "device_platform": "android",
+            "guest_mode": 0, "is_system_app": 0, "sdk_flavor": "china", "device_id": "0", "install_id": "0",
+        },
+        "_gen_time": gen_time,
+    })
+}
+
+/// 从 Set-Cookie 里取一个 cookie 的值
+fn cookie(headers: &reqwest::header::HeaderMap, name: &str) -> String {
+    headers
+        .get_all(reqwest::header::SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find_map(|c| c.split(';').next()?.trim().strip_prefix(&format!("{name}=")).map(str::to_string))
+        .unwrap_or_default()
+}
+
+async fn register() -> R<Device> {
+    let (cdid, openudid, req_id) = (uuid(), hex::encode(rand::random::<[u8; 8]>()), uuid());
+    let plain = serde_json::to_vec(&register_body(&cdid, &openudid, &req_id)).map_err(|e| e.to_string())?;
+    let body = tt_encrypt(&plain)?;
+    let url = format!("{REGISTER_URL}?req_id={req_id}&tt_data=a");
+    let res = Req::get(&url)
+        .header("User-Agent", user_agent(REGISTER_VERSION_CODE))
+        .header("Content-Type", "application/octet-stream;tt-data=a")
+        .header("log-encode-type", "gzip")
+        .header("sdk-version", "2")
+        .header("passport-sdk-version", "5051452")
+        .header("x-vc-bdturing-sdk-version", "4.0.3.cn")
+        .header("x-ss-dp", AID)
+        .header("X-SS-STUB", hex::encode_upper(crate::crypto::md5(&body)))
+        .post(body)
+        .timeout(TIMEOUT)
+        .send()
+        .await?;
+    let payload: Value = serde_json::from_slice(&res.body).map_err(|e| format!("红果设备注册响应不是 JSON：{e}"))?;
+    let (device_id, install_id) = (str_of(&payload["device_id_str"]), str_of(&payload["install_id_str"]));
+    if device_id.is_empty() || device_id == "0" || install_id.is_empty() || install_id == "0" {
+        return Err("红果匿名设备注册失败：响应缺少 device_id / install_id".into());
+    }
+    Ok(Device {
+        device_id,
+        install_id,
+        cdid,
+        ttreq: cookie(&res.headers, "ttreq"),
+        store_region: cookie(&res.headers, "store-region"),
+        store_region_src: cookie(&res.headers, "store-region-src"),
+    })
+}
+
+async fn device(fresh: bool) -> R<Device> {
+    let mut d = DEVICE.lock().await;
+    if fresh || d.is_none() {
+        *d = Some(register().await?);
+    }
+    Ok(d.clone().unwrap())
+}
+
+/// 播放请求的查询参数，顺序参与签名；_rticket 由签名就地填写
+fn playback_pairs(d: &Device) -> Vec<(String, String)> {
+    [
+        ("device_platform", "android"),
+        ("os", "android"),
+        ("ssmix", "a"),
+        ("_rticket", ""),
+        ("cdid", &d.cdid),
+        ("channel", CHANNEL),
+        ("aid", AID),
+        ("app_name", "novelread"),
+        ("version_code", PLAYBACK_VERSION_CODE),
+        ("version_name", PLAYBACK_VERSION_NAME),
+        ("manifest_version_code", PLAYBACK_VERSION_CODE),
+        ("update_version_code", PLAYBACK_VERSION_CODE),
+        ("resolution", RESOLUTION),
+        ("dpi", DPI),
+        ("device_type", MODEL),
+        ("device_brand", BRAND),
+        ("language", "zh"),
+        ("os_api", "34"),
+        ("os_version", OS_VERSION),
+        ("ac", "wifi"),
+        ("host_abi", "arm64-v8a"),
+        ("dragon_device_type", "phone"),
+        ("pv_player", PLAYBACK_VERSION_CODE),
+        ("compliance_status", "0"),
+        ("need_personal_recommend", "1"),
+        ("player_so_load", "1"),
+        ("is_android_pad_screen", "0"),
+        ("iid", &d.install_id),
+        ("device_id", &d.device_id),
+    ]
+    .iter()
+    .map(|(k, v)| (k.to_string(), v.to_string()))
+    .collect()
+}
+
+/// device_level 用 1：App 的 3 会让 1080p 以下全换成 bytevc2，通用解码器解不了；1 下发的都是 bytevc1
+fn playback_body(video_id: &str) -> R<Vec<u8>> {
+    let plain = json!({
+        "biz_param": {
+            "detail_page_version": 0, "device_level": 1, "disable_digg_stat": false,
+            "disable_video_relate_book": false, "need_all_video_definition": true,
+            "need_mp4_align": false, "use_os_player": false, "use_server_dns": false, "video_platform": 1024,
+        },
+        "mixed_video_id_map": { "1004": [video_id] },
+        "dr_scene": "player",
+    });
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(plain.to_string().as_bytes()).map_err(|e| e.to_string())?;
+    gz.finish().map_err(|e| e.to_string())
+}
+
+fn guest_cookie(d: &Device) -> String {
+    format!(
+        "passport_csrf_token=; passport_csrf_token_default=; store-region={}; store-region-src={}; install_id={}; ttreq={}",
+        d.store_region, d.store_region_src, d.install_id, d.ttreq
+    )
+}
+
+async fn request_playback(d: &Device, body: &[u8]) -> R<Value> {
+    let now = now_ms();
+    let (query, signed) = crate::hgsign::sign(&playback_pairs(d), now, body)?;
+    let url = format!("{API_HOST}{PATH_PLAYBACK}?{query}");
+    let mut req = Req::get(&url)
+        .headers(signed)
+        .header("x-ss-dp", AID)
+        .header("lc", "101")
+        .header("x-reading-request", format!("{now}-{}", rand::random::<u32>() & 0x7fff_ffff))
+        .header("User-Agent", user_agent(PLAYBACK_VERSION_CODE))
+        .header("Accept", "application/json; charset=utf-8,application/x-protobuf")
+        .header("x-xs-from-web", "0")
+        .header("Content-Encoding", "gzip");
+    if !d.ttreq.is_empty() {
+        req = req.header("Cookie", guest_cookie(d));
+    }
+    let res = req.post(body.to_vec()).timeout(TIMEOUT).send().await?;
+    if res.status != 200 {
+        return Err(format!("红果播放接口返回 HTTP {}", res.status));
+    }
+    let mut raw = res.body;
+    if raw.starts_with(&[0x1f, 0x8b]) {
+        let mut out = Vec::new();
+        flate2::read::GzDecoder::new(&raw[..]).read_to_end(&mut out).map_err(|e| e.to_string())?;
+        raw = out;
+    }
+    if raw.iter().all(u8::is_ascii_whitespace) {
+        return Err(EMPTY.into());
+    }
+    serde_json::from_slice(&raw).map_err(|e| format!("红果播放响应不是 JSON：{e}"))
+}
+
+/// 一集的播放信息：各清晰度地址（高到低）与 CENC 内容密钥（未加密时为 null）
+pub async fn play_info(video_id: &str) -> R<Value> {
+    if video_id.is_empty() || !video_id.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("分集 id 无效".into());
+    }
+    let body = playback_body(video_id)?;
+    let mut last = String::new();
+    for round in 0..=DEVICE_RESETS {
+        let d = device(round > 0).await?;
+        for attempt in 0..2 {
+            if attempt > 0 {
+                tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            }
+            match request_playback(&d, &body).await {
+                Ok(payload) => return parse_playback(&payload, video_id),
+                Err(e) if e == EMPTY => last = e,
+                Err(e) => return Err(e),
+            }
+        }
+        crate::applog!("红果播放接口对当前匿名设备返回空包，换新设备重试");
+    }
+    Err(last)
+}
+
+// ------------------------------------------------------------------ 解析
+fn parse_playback(payload: &Value, video_id: &str) -> R<Value> {
+    let code = str_of(&payload["code"]);
+    if !code.is_empty() && code != "0" {
+        return Err(format!("红果播放接口错误（{code}）：{}", str_of(&payload["message"])));
+    }
+    let data = &payload["data"];
+    let group = if data.get("1004").is_some() { &data["1004"] } else { data };
+    let entry = if group.get("video_model").is_some() { group } else { &group[video_id] };
+    let model = match &entry["video_model"] {
+        Value::String(s) => serde_json::from_str(s).map_err(|e| format!("播放模型不是 JSON：{e}"))?,
+        Value::Object(m) => Value::Object(m.clone()),
+        _ => return Err("红果播放响应里没有这一集的播放模型".into()),
+    };
+    let seed = str_of(&model["key_seed"]);
+    let mut items: Vec<&Value> = match &model["video_list"] {
+        Value::Array(a) => a.iter().collect(),
+        // 以清晰度为键的对象，按键排序保证顺序稳定
+        Value::Object(m) => {
+            let mut keys: Vec<&String> = m.keys().collect();
+            keys.sort();
+            keys.into_iter().map(|k| &m[k]).collect()
+        }
+        _ => vec![],
+    };
+    let mut audio_url = String::new();
+    if items.is_empty() {
+        // 长片是分段（DASH）模型：没有 video_list，视频各档和独立音轨分开下发
+        let dynamic = &model["dynamic_video"];
+        items = dynamic["dynamic_video_list"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
+        if let Some(track) = dynamic["dynamic_audio_list"].get(0) {
+            audio_url = playback_url(&str_of(&track["main_url"]), &seed).unwrap_or_default();
+        }
+    }
+    let mut streams = vec![];
+    let mut key_material = String::new();
+    for it in items {
+        let meta = |k: &str| if truthy(&it["video_meta"][k]) { &it["video_meta"][k] } else { &it[k] };
+        let urls: Vec<String> = ["main_url", "backup_url", "backup_url_1", "backup_url_2"]
+            .iter()
+            .filter_map(|k| playback_url(&str_of(&it[*k]), &seed))
+            .collect();
+        let Some(url) = urls.first().cloned() else { continue };
+        let backup = urls.iter().find(|u| **u != url).cloned().unwrap_or_default();
+        if key_material.is_empty() {
+            key_material = [&it["encrypt_info"]["spade_a"], &it["spade_a"]].iter().map(|v| str_of(v)).find(|s| !s.is_empty()).unwrap_or_default();
+        }
+        streams.push(json!({
+            "definition": str_of(meta("definition")),
+            "quality": str_of(meta("quality")),
+            "codec": str_of(meta("codec_type")),
+            "width": meta("vwidth").as_i64().unwrap_or(0),
+            "height": meta("vheight").as_i64().unwrap_or(0),
+            "bitrate": meta("bitrate").as_i64().unwrap_or(0),
+            "size": meta("size").as_i64().unwrap_or(0),
+            "url": url,
+            "backupUrl": backup,
+        }));
+    }
+    if streams.is_empty() {
+        return Err("这一集暂时没有可播放的地址".into());
+    }
+    streams.sort_by_key(|s| std::cmp::Reverse((s["height"].as_i64(), s["bitrate"].as_i64())));
+    let key = if key_material.is_empty() { None } else { Some(content_key(&key_material)?) };
+    let expires = ["url_expire", "expire_time"].iter().find_map(|k| model[*k].as_i64().filter(|v| *v > 0));
+    let mut out = Map::new();
+    out.insert("videoId".into(), json!(video_id));
+    out.insert("duration".into(), json!(model["video_duration"].as_f64().map(|d| d.round() as i64)));
+    out.insert("expiresAt".into(), json!(expires));
+    out.insert("streams".into(), Value::Array(streams));
+    out.insert("audioUrl".into(), json!(audio_url));
+    out.insert("key".into(), json!(key.as_ref().map(|k| &k.0)));
+    out.insert("keyVersion".into(), json!(key.as_ref().map(|k| &k.1)));
+    Ok(Value::Object(out))
+}
+
+/// 地址有三种形态：明文、base64 包着的明文、key_seed 保护的 spade 密文（base64 后以 a8 ?? 01 00 开头）
+fn playback_url(value: &str, seed: &str) -> Option<String> {
+    let value = value.trim();
+    if value.starts_with("https://") || value.starts_with("http://") {
+        return Some(value.to_string());
+    }
+    let mut raw = url_b64(value)?;
+    if raw.first() == Some(&0xa8) {
+        if raw.len() < 20 || raw[2] != 1 || raw[3] != 0 || (raw.len() - 4) % 16 != 0 {
+            return None;
+        }
+        let seed = url_b64(seed).filter(|s| !s.is_empty())?;
+        const CONSTANTS: [u8; 64] = [
+            0x4d, 0xd4, 0xc2, 0xe6, 0xb8, 0x31, 0x62, 0x09, 0x0e, 0x52, 0xb3, 0xc7, 0xa6, 0x73, 0x3b, 0xa4, //
+            0x1c, 0xb2, 0x46, 0x2b, 0x82, 0x9a, 0xb5, 0x8a, 0x19, 0x6b, 0x39, 0xdb, 0x57, 0x17, 0x75, 0x24, //
+            0xf4, 0x9b, 0xaf, 0x7f, 0x08, 0xe8, 0xd6, 0x8d, 0x26, 0xa7, 0x2e, 0x37, 0xc1, 0xa9, 0x5a, 0x2f, //
+            0x1f, 0x05, 0xa5, 0x18, 0x92, 0xae, 0xf2, 0x94, 0x97, 0x32, 0xb6, 0x2a, 0x38, 0xaa, 0xdd, 0x58,
+        ];
+        let key = sha512(&[&sha512(&seed)[..], &CONSTANTS].concat());
+        raw = aes_cbc_nopad(&key[..16], &key[16..32], &raw[4..])?;
+        // 末字节在 1..=16 才是填充
+        if let Some(&pad) = raw.last().filter(|p| (1..=16).contains(*p)) {
+            raw.truncate(raw.len() - pad as usize);
+        }
+    }
+    let text = String::from_utf8_lossy(&raw).trim_end_matches('\0').trim().to_string();
+    (text.starts_with("https://") || text.starts_with("http://")).then_some(text)
+}
+
+fn aes_cbc_nopad(key: &[u8], iv: &[u8], data: &[u8]) -> Option<Vec<u8>> {
+    use cbc::cipher::{block_padding::NoPadding, BlockDecryptMut, KeyIvInit};
+    cbc::Decryptor::<aes::Aes128>::new_from_slices(key, iv).ok()?.decrypt_padded_vec_mut::<NoPadding>(data).ok()
+}
+
+fn url_b64(s: &str) -> Option<Vec<u8>> {
+    use base64::Engine;
+    let s = s.trim().replace('+', "-").replace('/', "_");
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(s.trim_end_matches('=')).ok()
+}
+
+/// 从 encrypt_info.spade_a 还原 CENC 内容密钥：base64 解开后按播放器的字节置换解出十六进制密钥和方案版本。
+/// 同一集各清晰度共用一把
+fn content_key(spade_a: &str) -> R<(String, String)> {
+    let invalid = || "无法识别的内容密钥材料".to_string();
+    let raw = crate::crypto::base64_decode(spade_a).map_err(|_| invalid())?;
+    if raw.len() < 4 {
+        return Err(invalid());
+    }
+    let marker = (raw[0] ^ raw[1] ^ raw[2]) as usize;
+    let prefix_len = marker.checked_sub(0x30).filter(|n| *n >= 1 && *n <= raw.len()).ok_or_else(invalid)?;
+    let out_len = (raw.len() + 0x2f).checked_sub(marker).filter(|n| *n >= 2 && 1 + n <= raw.len()).ok_or_else(invalid)?;
+    let mut buf = raw[1..1 + out_len].to_vec();
+    // 尾部窗口前两个字节与窗口逐字节异或得到方案标记
+    let tail = raw.len() - prefix_len;
+    if tail < 2 {
+        return Err(invalid());
+    }
+    let (b16, b14) = (raw[tail - 2], raw[tail - 1]);
+    let tag: Vec<u8> = raw[tail..].iter().map(|b| b14 ^ b16 ^ b).collect();
+    let v2 = tag.starts_with(b"app_v2") || tag.starts_with(b"web_v2");
+    scramble(&mut buf, v2);
+    let hex_digit = |c: u8| (c as char).to_digit(16);
+    let version_len = hex_digit(buf[0]).map(|v| v as usize).filter(|v| *v >= 1 && *v < out_len).ok_or_else(invalid)?;
+    let key_len = out_len - version_len;
+    let key = std::str::from_utf8(&buf[1..key_len]).map_err(|_| invalid())?;
+    if key.is_empty() || key.len() % 2 != 0 || !key.bytes().all(|c| hex_digit(c).is_some()) {
+        return Err(invalid());
+    }
+    Ok((key.to_lowercase(), String::from_utf8_lossy(&buf[key_len..]).into_owned()))
+}
+
+/// 播放器的字节置换。v2 是 app_v2/web_v2 方案：先两两交换，再减去上一个滚动常量
+fn scramble(buf: &mut [u8], v2: bool) {
+    if v2 {
+        let last = buf.len() - 1;
+        let mut i = 0;
+        while i + 1 < buf.len() {
+            buf.swap(i, i + 1);
+            if i + 2 == last {
+                break;
+            }
+            i += 2;
+        }
+    }
+    let (mut prev, mut cur) = (0x55u8, 0xfau8);
+    for i in 0..buf.len() {
+        let b = buf[i];
+        let term = 0u8.wrapping_sub(0x15 + (i as u32).count_ones() as u8);
+        if i % 2 == 0 {
+            buf[i] = if v2 { (cur ^ b).wrapping_sub(prev).wrapping_add(term) } else { term.wrapping_add(cur ^ b) };
+            cur = b;
+        } else {
+            buf[i] = if v2 { (prev ^ b).wrapping_sub(prev).wrapping_add(term) } else { term.wrapping_add(prev ^ b) };
+            prev = b;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 内容密钥与线上分集一致() {
+        let (key, version) = content_key("nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ==").unwrap();
+        assert_eq!(key, "1be760855c48a8c86000eeb8c5bb1010");
+        assert_eq!(version, "1");
+    }
+
+    #[test]
+    fn 内容密钥拒绝无效材料() {
+        for bad in ["", "not base64 !!", "AAAA", "MTIzNDU2Nzg5MDEyMzQ1Ng=="] {
+            assert!(content_key(bad).is_err(), "{bad} 不该被接受");
+        }
+    }
+
+    #[test]
+    fn 地址解密三种形态() {
+        assert_eq!(playback_url(" https://a.test/v.mp4 ", "").as_deref(), Some("https://a.test/v.mp4"));
+        let b64 = crate::crypto::base64_encode(b"https://a.test/b.mp4");
+        assert_eq!(playback_url(&b64, "").as_deref(), Some("https://a.test/b.mp4"));
+
+        // 按播放器的规则自己加密一份 spade 密文再解回来
+        let seed = b"fixture-seed";
+        let key = sha512(&[&sha512(seed)[..], &[
+            0x4d, 0xd4, 0xc2, 0xe6, 0xb8, 0x31, 0x62, 0x09, 0x0e, 0x52, 0xb3, 0xc7, 0xa6, 0x73, 0x3b, 0xa4,
+            0x1c, 0xb2, 0x46, 0x2b, 0x82, 0x9a, 0xb5, 0x8a, 0x19, 0x6b, 0x39, 0xdb, 0x57, 0x17, 0x75, 0x24,
+            0xf4, 0x9b, 0xaf, 0x7f, 0x08, 0xe8, 0xd6, 0x8d, 0x26, 0xa7, 0x2e, 0x37, 0xc1, 0xa9, 0x5a, 0x2f,
+            0x1f, 0x05, 0xa5, 0x18, 0x92, 0xae, 0xf2, 0x94, 0x97, 0x32, 0xb6, 0x2a, 0x38, 0xaa, 0xdd, 0x58,
+        ][..]].concat());
+        let mut raw = vec![0xa8, 0x00, 0x01, 0x00];
+        raw.extend(crate::crypto::aes_cbc_encrypt(&key[..16], &key[16..32], b"https://a.test/c.mp4").unwrap());
+        let seed_b64 = crate::crypto::base64_encode(seed);
+        assert_eq!(playback_url(&crate::crypto::base64_encode(&raw), &seed_b64).as_deref(), Some("https://a.test/c.mp4"));
+        assert_eq!(playback_url(&crate::crypto::base64_encode(&raw), ""), None, "缺 key_seed 时解不出");
+    }
+
+    #[test]
+    fn 解析分组响应与字符串模型() {
+        let model = json!({
+            "video_duration": 41.6, "url_expire": 1800000000, "key_seed": "",
+            "video_list": [
+                { "main_url": "https://a.test/540.mp4", "backup_url": "https://b.test/540.mp4",
+                  "video_meta": { "definition": "540p", "codec_type": "h264", "vwidth": 540, "vheight": 960, "bitrate": 800 },
+                  "encrypt_info": { "spade_a": "nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ==" } },
+                { "main_url": "https://a.test/1080.mp4",
+                  "video_meta": { "definition": "1080p", "codec_type": "bytevc1", "vwidth": 1080, "vheight": 1920, "bitrate": 2400 } },
+            ],
+        });
+        let payload = json!({ "code": 0, "data": { "1004": { "42": { "video_model": model.to_string() } } } });
+        let out = parse_playback(&payload, "42").unwrap();
+        assert_eq!(out["streams"][0]["definition"], "1080p", "高清在前");
+        assert_eq!(out["streams"][1]["backupUrl"], "https://b.test/540.mp4");
+        assert_eq!(out["key"], "1be760855c48a8c86000eeb8c5bb1010");
+        assert_eq!(out["duration"], 42);
+        assert_eq!(out["expiresAt"], 1800000000);
+    }
+
+    #[test]
+    fn 解析对象模型与清晰度为键的列表() {
+        let payload = json!({ "code": "0", "data": { "video_model": {
+            "video_list": { "540p": { "main_url": "https://a.test/540.mp4", "video_meta": { "definition": "540p", "vheight": 960 } } }
+        } } });
+        let out = parse_playback(&payload, "42").unwrap();
+        assert_eq!(out["streams"].as_array().unwrap().len(), 1);
+        assert!(out["key"].is_null(), "未加密时没有密钥");
+    }
+
+    #[test]
+    fn 业务错误与空列表报错() {
+        let e = parse_playback(&json!({ "code": 10001, "message": "denied", "data": {} }), "42").unwrap_err();
+        assert!(e.contains("10001"), "{e}");
+        let empty = json!({ "code": 0, "data": { "video_model": "{\"status\":10,\"video_list\":[]}" } });
+        assert!(parse_playback(&empty, "42").is_err());
+    }
+}
