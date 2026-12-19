@@ -586,6 +586,7 @@ export default function Reader() {
             ref={pagedRef}
             seg={segments.find((g) => g.chapter.id === currentId)}
             settings={settings}
+            fullScreen={fullScreen}
             fontStack={fontStack}
             loggedIn={loggedIn}
             onComment={onComment}

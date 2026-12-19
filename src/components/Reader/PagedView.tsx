@@ -22,6 +22,8 @@ export interface PagedHandle {
 interface Props {
   seg: Segment | undefined;
   settings: ReaderSettings;
+  /** 全屏时固定并排两页 */
+  fullScreen: boolean;
   fontStack: string;
   loggedIn: boolean;
   onComment: (p: CommentPara) => void;
@@ -47,7 +49,7 @@ const V_MARGIN = 72;
 
 /** 翻页模式：一章正文排成多栏，一栏是一页，横向平移翻页；窗口够宽时并排显示两页 */
 const PagedView = forwardRef<PagedHandle, Props>(function PagedView(props, ref) {
-  const { seg, settings, fontStack, pending } = props;
+  const { seg, settings, fullScreen, fontStack, pending } = props;
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });
@@ -62,13 +64,14 @@ const PagedView = forwardRef<PagedHandle, Props>(function PagedView(props, ref) 
   const propsRef = useRef(props);
   propsRef.current = props;
 
-  // 页宽沿用 Aa 面板的“宽度”（减去原来的左右内边距）；放得下两页就并排。
+  // 页宽沿用 Aa 面板的“宽度”（减去原来的左右内边距）；放得下两页就并排，全屏时放不下也并排、把页收窄。
   // 满屏（0）按「宽」档判断并不并排，再把页拉宽铺满
   const full = !settings.pageWidth;
   const pageW0 = (full ? 900 : settings.pageWidth) - 64;
   const avail = size.w - 96;
-  const spread = avail >= pageW0 * 2 + GAP ? 2 : 1;
-  const pageW = Math.max(240, full ? Math.floor((avail - (spread - 1) * GAP) / spread) : Math.min(pageW0, avail));
+  const spread = fullScreen || avail >= pageW0 * 2 + GAP ? 2 : 1;
+  const fit = Math.floor((avail - (spread - 1) * GAP) / spread);
+  const pageW = Math.max(240, full ? fit : Math.min(pageW0, fit));
   const viewW = spread * pageW + (spread - 1) * GAP;
   const step = viewW + GAP;
   const viewH = Math.max(200, size.h - V_MARGIN * 2);
