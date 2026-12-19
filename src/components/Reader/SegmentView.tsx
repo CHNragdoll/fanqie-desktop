@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { CommentOutlined } from '@ant-design/icons';
 import type { Segment } from '@/stores/reader';
 import { splitParagraphs } from './text';
+import ComicPage from './ComicPage';
 
 export type CommentPara = { chapterId: string; index: number; text: string; count: number };
 
@@ -60,18 +61,7 @@ const SegmentView = memo(function SegmentView({ seg, fontStack, loggedIn, onComm
       )}
       {/* 漫画：一张图一个锚点，data-para 是图的序号；宽高比先占位，恢复位置时不跳 */}
       {status === 'ready' && images.map((im, i) => (
-        <img
-          key={i}
-          className="reader-comic reader-anchor"
-          data-ch={chapter.id}
-          data-para={i}
-          src={im.url}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          referrerPolicy="no-referrer"
-          style={im.width && im.height ? { aspectRatio: `${im.width} / ${im.height}` } : undefined}
-        />
+        <ComicPage key={i} image={im} chapterId={chapter.id} index={i} />
       ))}
       {/* data-para 用原始行号：清洗掉空行后，段评段号和记住的位置仍能对上 */}
       {status === 'ready' && splitParagraphs(content).map(({ text, line: i }) => {

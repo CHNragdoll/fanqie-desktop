@@ -110,12 +110,18 @@ export interface Bookmark {
   createdAt: number;
 }
 
+export type ComicMode = 'scroll' | 'single' | 'double';
+
 export interface ReaderSettings {
   fontSize: number;
   lineHeight: number;
   pageWidth: number;
   /** 漫画版心宽度（px），0 表示适应屏高：按 9:16 的条漫比例让一格正好占满一屏 */
   comicWidth: number;
+  /** 按页画的漫画的看法：纵向连续滚动，或一次一页、左右两页并排。条漫切片的书不看这一项，固定连续滚动 */
+  comicMode: ComicMode;
+  /** 页漫从右往左翻（日漫顺序），只在单页 / 双页下起作用 */
+  comicRtl: boolean;
   theme: ReaderThemeId;
   fontFamily: ReaderFontId;
   readingMode: ReadingMode;

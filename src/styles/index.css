@@ -1822,36 +1822,566 @@ button.about-btn {
   line-height: 16px;
 }
 
-/* 漫画：图片铺满正文宽度，上下相接；图片到达前按宽高比留出浅色占位 */
+/* ---------- 漫画阅读 ----------
+   画面是唯一的主角：近黑的舞台，工具栏是浮在画面上的半透明玻璃，鼠标停下就连指针一起隐去 */
+.reader-container.comic {
+  background: radial-gradient(120% 90% at 50% 40%, #18181a 0%, #0b0b0c 70%);
+}
+
+.reader-container.comic.idle .reader-body,
+.reader-container.comic.idle .comic-paged,
+.reader-container.comic.idle .comic-zone {
+  cursor: none;
+}
+
+/* 一格：到达前按宽高比占位，骨架上一道微光扫过，中间是页码；到达后淡入 */
 .reader-comic {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  user-select: none;
+  background: #151516;
+}
+
+/* 清单里没给宽高的图，加载前先占大半屏 */
+.reader-comic:not(.sized):not(.ready) {
+  min-height: 60vh;
+}
+
+.reader-comic img {
   display: block;
   width: 100%;
   height: auto;
-  margin: 0 auto;
-  user-select: none;
-  background: var(--hover-bg);
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
-/* 漫画整页用夜间配色，正文区再压暗一档：竖长的条漫在横屏窗口里两边必然留空，深色让留白退到背景里，画面更集中 */
+.reader-comic.sized img {
+  height: 100%;
+}
+
+.reader-comic.ready img {
+  opacity: 1;
+}
+
+.comic-ph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.14);
+  font-family: var(--font-sans);
+  font-size: 44px;
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.comic-ph:not(.error)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.05) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: comic-shimmer 1.8s linear infinite;
+}
+
+@keyframes comic-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+.comic-ph.error {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.comic-ph.error button {
+  padding: 5px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.comic-ph.error button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* 条漫：一列图片上下相接；滚动条收掉，位置看底部的细进度线 */
 .reader-body.comic {
-  background: #1A1918;
+  scrollbar-width: none;
 }
 
-/* 漫画版心不留左右内边距，图片贴边；章标题缩成居中的小字，不打断连续的画面 */
+.reader-body.comic::-webkit-scrollbar {
+  display: none;
+}
+
 .reader-text.comic {
   padding: 72px 0 120px;
 }
 
+/* 切片高度按宽高比算出来常带小数，边缘半个像素会透出底色，在两张切片之间留下一条暗线；
+   后一张往上压 1px 盖住它，画面才是连着的 */
+.reader-text.comic .reader-comic + .reader-comic {
+  margin-top: -1px;
+}
+
+/* 话与话之间只隔一段留白和一行小字标题。留白放在整话的上内边距里：跳到下一话时停在留白顶端，标题不会被顶栏压住 */
 .reader-text.comic .reader-chapter-title {
-  margin: 0 0 16px;
-  font-size: 14px;
+  margin: 0;
+  padding: 0 24px 20px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 400;
-  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.5);
   text-align: center;
 }
 
 .reader-text.comic .reader-seg + .reader-seg {
-  margin-top: 48px;
+  margin-top: 0;
+  padding-top: 64px;
+}
+
+.reader-text.comic .reader-seg-status {
+  padding-left: 24px;
+  padding-right: 24px;
+  text-align: center;
+}
+
+/* 顶栏：不再是一条实心的栏，只是画面顶部压暗的一段渐变，收起时原地淡出 */
+.reader-header.comic {
+  height: 72px;
+  padding-bottom: 20px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.5) 55%, transparent);
+  border-bottom: none;
+}
+
+.reader-header.comic.hidden {
+  transform: none;
+}
+
+.reader-header.comic .reader-title {
+  color: rgba(255, 255, 255, 0.82);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.reader-header.comic .reader-tool:not(.active):not(.marked) {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.reader-header.comic .reader-tool:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+/* 底部控制条 */
+.comic-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: min(860px, calc(100vw - 48px));
+  height: 52px;
+  padding: 0 10px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(26, 26, 28, 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  user-select: none;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.comic-bar.hidden {
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.comic-btn,
+.comic-modes button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.comic-btn:hover:not(:disabled),
+.comic-modes button:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.comic-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.comic-chapter,
+.comic-count {
+  flex: none;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.comic-chapter i {
+  font-style: normal;
+  opacity: 0.5;
+}
+
+.comic-count {
+  min-width: 68px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.comic-count b {
+  font-weight: 500;
+  color: #fff;
+}
+
+.comic-modes {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.comic-modes button {
+  width: 32px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.comic-modes button.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+/* 本话进度条：平时一条细线，鼠标靠近变粗并露出滑块 */
+.comic-scrub {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 34px;
+  margin: 0 8px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.comic-scrub-track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: height 0.15s ease;
+}
+
+.comic-scrub:hover .comic-scrub-track,
+.comic-scrub.dragging .comic-scrub-track {
+  height: 5px;
+}
+
+.comic-scrub-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--accent);
+}
+
+.comic-scrub-knob {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+  pointer-events: none;
+}
+
+.comic-scrub:hover .comic-scrub-knob,
+.comic-scrub.dragging .comic-scrub-knob {
+  transform: scale(1);
+}
+
+.comic-scrub-tip {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 112px;
+  margin: 0 -56px;
+  padding: 4px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(22, 22, 24, 0.94);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.comic-scrub-thumb {
+  width: 100%;
+  height: 148px;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #1f1f21;
+}
+
+.comic-scrub-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* 工具栏收起后：右下角一个很淡的页码，窗口底边一条细进度线 */
+.reader-progress.comic {
+  right: 14px;
+  bottom: 12px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.reader-progress.comic.hidden {
+  opacity: 0;
+}
+
+.comic-hairline {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.75;
+  pointer-events: none;
+  transition: width 0.2s ease;
+}
+
+/* 页漫：整页缩到一屏内居中；双页时两页等高相接，像摊开的书 */
+.comic-paged {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+}
+
+.comic-spread {
+  display: flex;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: comic-in 0.2s ease-out;
+}
+
+.comic-spread.rtl {
+  flex-direction: row-reverse;
+}
+
+.comic-spread .reader-comic {
+  flex: none;
+  min-height: 0;
+  margin: 0;
+}
+
+.comic-spread .reader-comic img {
+  height: 100%;
+}
+
+@keyframes comic-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--comic-from, 0));
+  }
+}
+
+.comic-skeleton {
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 100%;
+  background: #151516 linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.05) 50%, transparent 65%) 0 0 / 250% 100%;
+  animation: comic-shimmer 1.8s linear infinite;
+}
+
+.comic-paged > .reader-seg-status {
+  max-width: 420px;
+}
+
+/* 左右两侧各三分之一是翻页区，鼠标移上去才浮出箭头 */
+.comic-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 33.34%;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  border: none;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.comic-zone.left {
+  left: 0;
+  justify-content: flex-start;
+}
+
+.comic-zone.right {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.comic-zone:hover {
+  opacity: 1;
+}
+
+.reader-container.comic.idle .comic-zone {
+  opacity: 0;
+}
+
+.comic-zone span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  background: rgba(20, 20, 22, 0.6);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font-size: 15px;
+}
+
+/* 换话时顶上浮出话名，两秒后自己淡掉 */
+.comic-toast {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  max-width: 60%;
+  padding: 7px 16px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: comic-toast 2.4s ease;
+}
+
+@keyframes comic-toast {
+  0% { opacity: 0; transform: translate(-50%, -6px); }
+  12%, 70% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+
+/* 设置面板里的快捷键提示 */
+.rs-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rs-keys div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rs-keys dt {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--hover-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.rs-keys dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comic-spread,
+  .comic-ph::before,
+  .comic-skeleton {
+    animation: none;
+  }
 }
 
 /* 段评 */
