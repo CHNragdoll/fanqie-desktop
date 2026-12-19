@@ -489,16 +489,25 @@ pub async fn remove_from_cloud_shelf(book_id: &str) -> R<()> {
 
 /// 上报阅读进度：item_id 为章节 id，progress 为整书进度（0~1）
 pub async fn update_cloud_progress(book_id: &str, item_id: &str, index: i64, progress: f64) -> R<()> {
-    ensure_login()?;
-    let body = json!({
-        "book_id": book_id,
-        "item_id": item_id,
-        // 服务端用万分比存整书进度
-        "read_progress": (progress * 10000.0).round() as i64,
-        "index": index,
-        "read_timestamp": chrono::Utc::now().timestamp().to_string(),
-        "genre_type": 0,
-    });
-    let json = request_json(&format!("{BASE}/api/reader/book/update_progress"), Opts { body: Some(body), ..Default::default() }).await?;
-    check_code(&json, "同步进度")
+    let result = async {
+        ensure_login()?;
+        let body = json!({
+            "book_id": book_id,
+            "item_id": item_id,
+            // 服务端用万分比存整书进度
+            "read_progress": (progress * 10000.0).round() as i64,
+            "index": index,
+            "read_timestamp": chrono::Utc::now().timestamp().to_string(),
+            "genre_type": 0,
+        });
+        let json = request_json(&format!("{BASE}/api/reader/book/update_progress"), Opts { body: Some(body), ..Default::default() }).await?;
+        check_code(&json, "同步进度")
+    }
+    .await;
+    // 进度同步出问题时只能从这里看出电脑到底传没传、传的哪一章
+    match &result {
+        Ok(()) => crate::applog!("进度上传 {book_id} 章 {item_id} 序号 {index} {:.1}% 成功", progress * 100.0),
+        Err(e) => crate::applog!("进度上传 {book_id} 章 {item_id} 序号 {index} {:.1}% 失败: {e}", progress * 100.0),
+    }
+    result
 }
