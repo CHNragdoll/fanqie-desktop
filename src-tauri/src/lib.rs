@@ -204,6 +204,21 @@ async fn drama_play_info(video_id: String) -> R<Value> {
 }
 
 #[tauri::command]
+async fn drama_rank(content: String, board: String, offset: u64, session: String, seen: Vec<String>) -> R<Value> {
+    hongguo::rank(&content, &board, offset, &session, &seen).await
+}
+
+#[tauri::command]
+async fn drama_search(query: String, offset: u64) -> R<Value> {
+    hongguo::search(&query, offset).await
+}
+
+#[tauri::command]
+async fn drama_series(series_id: String) -> R<Value> {
+    hongguo::series(&series_id).await
+}
+
+#[tauri::command]
 async fn drama_danmaku(series_id: String, video_id: String, start_ms: u64, duration_ms: u64, cursor: String) -> R<Value> {
     hongguo::danmaku(&series_id, &video_id, start_ms, duration_ms, &cursor).await
 }
@@ -569,6 +584,9 @@ macro_rules! handlers {
             app_log,
             drama_play_info,
             drama_danmaku,
+            drama_rank,
+            drama_search,
+            drama_series,
             api_categories,
             api_ranking,
             api_rank_boards,
@@ -705,7 +723,7 @@ mod ipc_test {
             ("offline_delete", "bookId"), ("offline_status", "bookId"), ("comment_stats", "itemId"), ("comment_list", "itemId"),
             ("comment_replies", "commentId"), ("comment_add", "itemId"), ("comment_reply", "itemId"),
             ("comment_digg", "bookId"), ("audio_tones", "bookId"), ("audio_play_info", "itemId"),
-            ("audio_timepoints", "bookId"), ("audio_narration", "bookId"), ("drama_play_info", "videoId"), ("drama_danmaku", "seriesId"),
+            ("audio_timepoints", "bookId"), ("audio_narration", "bookId"), ("drama_play_info", "videoId"), ("drama_danmaku", "seriesId"), ("drama_search", "query"), ("drama_series", "seriesId"),
             ("store_add_to_bookshelf", "item"), ("store_remove_from_bookshelf", "bookId"),
             ("store_update_bookshelf_item", "bookId"), ("store_replace_bookshelf", "items"), ("store_save_shelf_groups", "groups"),
             ("store_save_settings", "settings"), ("store_get_bookmarks", "bookId"), ("store_save_bookmarks", "bookId"), ("moyu_save_prefs", "patch"), ("account_check_qrcode", "token"),
