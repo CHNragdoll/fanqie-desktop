@@ -194,6 +194,125 @@ export interface AudioNarration {
   points: AudioTimepoint[];
 }
 
+/** 短剧一集的一档清晰度 */
+export interface DramaStream {
+  definition: string;
+  quality: string;
+  codec: string;
+  width: number;
+  height: number;
+  bitrate: number;
+  size: number;
+  /** 交给 <video> 的地址：后端按 Range 回源并解密 */
+  src: string;
+  /** CDN 原始地址（加密的，不能直接播） */
+  url: string;
+  backupUrl: string;
+}
+
+/** 一条弹幕；文本里的 [送花] 这类是表情代码 */
+export interface DramaDanmaku {
+  id: string;
+  text: string;
+  /** 在本集里出现的时间（毫秒） */
+  offsetMs: number;
+  likes: number;
+  plusOnes: number;
+}
+
+/** 一段弹幕。hasMore 时用 nextMs + cursor 接着拉；拖动进度后用新位置、空 cursor 重新拉 */
+export interface DramaDanmakuPage {
+  items: DramaDanmaku[];
+  startMs: number;
+  endMs: number;
+  /** 服务端统计的本集弹幕总数，实际只下发其中一小部分 */
+  total: number;
+  hasMore: boolean;
+  nextMs: number;
+  cursor: string;
+}
+
+/** 短剧一集的播放信息，streams 按清晰度从高到低 */
+export interface DramaPlayInfo {
+  videoId: string;
+  duration: number | null;
+  expiresAt: number | null;
+  streams: DramaStream[];
+  audioUrl: string;
+  key: string | null;
+  keyVersion: string | null;
+}
+
+/** 榜单、搜索里的一部短剧 */
+export interface DramaSummary {
+  id: string;
+  title: string;
+  cover: string;
+  episodeCount: number;
+  vertical: boolean;
+  /** 评分，可能为空 */
+  score: string;
+  subTitle: string;
+  categories: string[];
+  /** 「都市爱情」这类题材标签 */
+  kind: string;
+  actors: string[];
+  /** 「5289万热度」这类推荐语 */
+  heat: string;
+  intro: string;
+  copyright: string;
+  firstVideoId: string;
+}
+
+/** 榜单的一档选项：大类（真人剧、漫剧等）下面挂着子榜 */
+export interface DramaRankContent {
+  id: string;
+  name: string;
+  selected: boolean;
+  boards: { id: string; name: string; selected: boolean }[];
+}
+
+/** 榜单一页。翻页时带上 nextOffset、session 和已经展示过的剧 id */
+export interface DramaRankPage {
+  contents: DramaRankContent[];
+  items: DramaSummary[];
+  hasMore: boolean;
+  nextOffset: number;
+  session: string;
+}
+
+export interface DramaSearchPage {
+  items: DramaSummary[];
+  hasMore: boolean;
+  nextOffset: number;
+}
+
+export interface DramaEpisode {
+  videoId: string;
+  index: number;
+  /** 秒 */
+  duration: number;
+  vertical: boolean;
+  cover: string;
+  disabled: boolean;
+}
+
+/** 剧集详情与全部分集（按集数排好） */
+export interface DramaSeries {
+  id: string;
+  title: string;
+  intro: string;
+  cover: string;
+  episodeCount: number;
+  finished: boolean;
+  subTitles: string[];
+  categories: string[];
+  playCount: number;
+  followCount: number;
+  color: string;
+  episodes: DramaEpisode[];
+}
+
 /** 段评或回复 */
 export interface ParaComment {
   id: string;
