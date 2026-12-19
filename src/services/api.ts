@@ -43,6 +43,8 @@ const fallback: NativeAPI = {
   ranking: noop,
   rankBoards: noopArr,
   rankBoard: (id) => Promise.resolve({ id, name: '', desc: '', books: [], total: 0, hasMore: false }),
+  channel: noopArr,
+  channelRank: noopArr,
   getBookshelf: noopArr,
   addToBookshelf: noopArr as NativeAPI['addToBookshelf'],
   removeFromBookshelf: noopArr as NativeAPI['removeFromBookshelf'],
@@ -116,6 +118,8 @@ export const categories = api.categories.bind(api);
 export const ranking = api.ranking.bind(api);
 export const rankBoards = api.rankBoards.bind(api);
 export const rankBoard = api.rankBoard.bind(api);
+export const channel = api.channel.bind(api);
+export const channelRank = api.channelRank.bind(api);
 
 export const getBookshelf = api.getBookshelf.bind(api);
 export const addToBookshelf = api.addToBookshelf.bind(api);

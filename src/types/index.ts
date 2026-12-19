@@ -32,6 +32,14 @@ export interface RankBoardResult {
   hasMore: boolean;
 }
 
+/** 书城频道（经典、漫画等）里的一个版块；ranks 非空时是可切子榜的排行榜 */
+export interface ChannelSection {
+  id: string;
+  name: string;
+  ranks: { algo: number; name: string }[];
+  books: Book[];
+}
+
 /** 章节信息 */
 export interface Chapter {
   id: string;

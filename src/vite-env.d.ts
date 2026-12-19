@@ -29,6 +29,8 @@ interface NativeAPI {
   ranking(rankId?: string, page?: number): Promise<import('./types').SearchResult>;
   rankBoards(): Promise<import('./types').RankBoardMeta[]>;
   rankBoard(id: string): Promise<import('./types').RankBoardResult>;
+  channel(tabType: number): Promise<import('./types').ChannelSection[]>;
+  channelRank(tabType: number, cellId: string, algo: number): Promise<import('./types').Book[]>;
 
   getBookshelf(): Promise<import('./types').BookshelfItem[]>;
   addToBookshelf(item: import('./types').BookshelfItem): Promise<import('./types').BookshelfItem[]>;

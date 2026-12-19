@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '@/services/api';
 import type { Book, RankBoardMeta } from '@/types';
+import Channel, { CHANNELS, prefetchChannels } from './Channel';
+import { readCountText } from './format';
 
 type CategoryGroup = Awaited<ReturnType<typeof api.categories>>[number];
 
@@ -19,8 +21,9 @@ const RANK_MOLDS = [
 const BOARD_CACHE_KEY = 'fanqie.board.';
 const BOARD_TTL = 60 * 60 * 1000;
 
-// 返回首页时停在上次看的榜
+// 返回首页时停在上次看的频道和榜；频道 0 是「推荐」，即原来的榜单页
 let lastTab = 'recommend';
+let lastChannel = 0;
 
 type BoardData = { books: Book[]; desc: string; at: number };
 
@@ -40,14 +43,6 @@ function writeBoardCache(id: string, data: BoardData) {
   } catch {
     /* 存不下就算了，只是少了秒开 */
   }
-}
-
-// App 榜单里带 read_count（「xx 人在读」的原始数），转成和 App 一样的口语写法
-function readCountText(n?: number): string {
-  if (!n || n <= 0) return '';
-  if (n >= 100000000) return `${(n / 100000000).toFixed(1).replace(/\.0$/, '')} 亿人在读`;
-  if (n >= 10000) return `${(n / 10000).toFixed(1).replace(/\.0$/, '')} 万人在读`;
-  return `${n} 人在读`;
 }
 
 function RankItem({ book, no }: { book: Book; no: number }) {
@@ -205,6 +200,7 @@ function CategoryBrowser() {
 export default function Home() {
   const [boards, setBoards] = useState<RankBoardMeta[]>([]);
   const [active, setActive] = useState(lastTab);
+  const [channel, setChannel] = useState(lastChannel);
   // 已拿到的榜（含从本地恢复的），切回来直接用，不重拉
   const [store, setStore] = useState<Record<string, BoardData>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -226,6 +222,16 @@ export default function Home() {
   useEffect(() => {
     lastTab = active;
   }, [active]);
+
+  useEffect(() => {
+    lastChannel = channel;
+  }, [channel]);
+
+  // 首页先把当前榜单出完，稍后在后台预热各频道
+  useEffect(() => {
+    const t = window.setTimeout(prefetchChannels, 1200);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const board = boards.find((b) => b.id === active);
   const data = store[active];
@@ -252,16 +258,35 @@ export default function Home() {
       });
   }, [board, data]);
 
-  const desc = active === CATEGORY_TAB ? '官网分类阅读榜与新书榜' : data?.desc || board?.desc || '';
+  const channelMeta = CHANNELS.find((c) => c.tab === channel);
+  const desc = channelMeta
+    ? channelMeta.desc
+    : active === CATEGORY_TAB ? '官网分类阅读榜与新书榜' : data?.desc || board?.desc || '';
 
   return (
     <div className="rank-page">
       <header className="rank-hero">
-        <h1 className="rank-title">发现好书</h1>
+        <div className="rank-hero-row">
+          <h1 className="rank-title">发现好书</h1>
+          <nav className="channel-nav" aria-label="频道">
+            {[{ tab: 0, name: '推荐' }, ...CHANNELS].map((c) => (
+              <button
+                key={c.tab}
+                className={`channel-tab${channel === c.tab ? ' active' : ''}`}
+                aria-current={channel === c.tab ? 'page' : undefined}
+                onClick={() => setChannel(c.tab)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </nav>
+        </div>
         <p className="rank-sub">{desc || '\u00a0'}</p>
       </header>
 
-      {boards.length === 0 ? (
+      {channelMeta ? (
+        <Channel key={channelMeta.tab} tab={channelMeta.tab} />
+      ) : boards.length === 0 ? (
         <div className="loading">加载中...</div>
       ) : (
         <>
