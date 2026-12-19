@@ -17,6 +17,11 @@ const API_HOST: &str = "https://api5-normal-sinfonlinea.fqnovel.com";
 const PATH_PLAYBACK: &str = "/novel/player/multi_video_model/player/v1";
 /// 播放器弹幕层读的评论列表，{} 是分集 id
 const PATH_DANMAKU: &str = "/novel/commentapi/comment/list/{}/v1/";
+const PATH_SEARCH: &str = "/reading/bookapi/search/tab/v";
+const PATH_SERIES: &str = "/novel/player/video_detail/v1/";
+const PATH_RANK: &str = "/reading/bookapi/bookmall/cell/change/v1/";
+/// 短剧榜单页背后的书城版块
+const RANK_CELL: &str = "7470092475068071998";
 const REGISTER_URL: &str = "https://log5-applog-lq.fqnovel.com/service/2/device_register/";
 const AID: &str = "8662";
 const PACKAGE: &str = "com.phoenix.read";
@@ -480,11 +485,13 @@ fn device_pairs(d: &Device) -> Vec<(String, String)> {
     .collect()
 }
 
-/// 用匿名设备发一个 JSON POST，返回解析后的响应
-async fn post_json(d: &Device, path: &str, body: &Value) -> R<Value> {
-    let body = body.to_string().into_bytes();
+/// 用匿名设备发一个普通接口请求（body 为 None 是 GET），extra 追加在设备参数后面，返回解析后的响应
+async fn api_json(d: &Device, path: &str, extra: &[(&str, String)], body: Option<&Value>) -> R<Value> {
+    let body = body.map(|b| b.to_string().into_bytes());
     let now = now_ms();
-    let (query, signed) = crate::hgsign::sign_request(&device_pairs(d), now, Some(&body))?;
+    let mut pairs = device_pairs(d);
+    pairs.extend(extra.iter().map(|(k, v)| (k.to_string(), v.clone())));
+    let (query, signed) = crate::hgsign::sign_request(&pairs, now, body.as_deref())?;
     let url = format!("{API_HOST}{path}?{query}");
     let mut req = Req::get(&url)
         .headers(signed)
@@ -495,7 +502,10 @@ async fn post_json(d: &Device, path: &str, body: &Value) -> R<Value> {
     if !d.ttreq.is_empty() {
         req = req.header("Cookie", guest_cookie(d));
     }
-    let res = req.post(body).timeout(TIMEOUT).send().await?;
+    if let Some(b) = body {
+        req = req.post(b);
+    }
+    let res = req.timeout(TIMEOUT).send().await?;
     if res.status != 200 {
         return Err(format!("红果接口返回 HTTP {}", res.status));
     }
@@ -523,7 +533,7 @@ pub async fn danmaku(series_id: &str, video_id: &str, start_ms: u64, duration_ms
     let mut page = Value::Null;
     for round in 0..=DEVICE_RESETS {
         let d = device(round > 0).await?;
-        page = parse_danmaku(&post_json(&d, &path, &body).await?, start_ms, duration_ms)?;
+        page = parse_danmaku(&api_json(&d, &path, &[], Some(&body)).await?, start_ms, duration_ms)?;
         if !page["denied"].as_bool().unwrap_or(false) {
             break;
         }
@@ -586,6 +596,219 @@ fn parse_danmaku(payload: &Value, start_ms: u64, duration_ms: u64) -> R<Value> {
         "nextMs": next,
         "cursor": cursor,
         "denied": denied,
+    }))
+}
+
+// ------------------------------------------------------------------ 榜单、搜索、详情
+fn pairs_of<'a>(list: &[(&'a str, &str)]) -> Vec<(&'a str, String)> {
+    list.iter().map(|(k, v)| (*k, v.to_string())).collect()
+}
+
+fn check_code(payload: &Value, what: &str) -> R<()> {
+    let code = str_of(&payload["code"]);
+    if !code.is_empty() && code != "0" {
+        return Err(format!("红果{what}接口错误（{code}）：{}", str_of(&payload["message"])));
+    }
+    Ok(())
+}
+
+/// category_schema 是一段 JSON 字符串，取出分类名
+fn categories(v: &Value) -> Vec<String> {
+    let parsed: Value = serde_json::from_str(&str_of(&v["category_schema"])).unwrap_or(Value::Null);
+    parsed.as_array().into_iter().flatten().map(|c| str_of(&c["name"])).filter(|n| !n.is_empty()).collect()
+}
+
+/// 榜单、搜索里的一部剧，两边字段相同
+fn summary(v: &Value) -> Option<Value> {
+    let id = str_of(&v["series_id"]);
+    let title = str_of(&v["title"]).trim().to_string();
+    let episodes = v["episode_cnt"].as_i64().unwrap_or(0);
+    if id.is_empty() || title.is_empty() || episodes <= 0 {
+        return None;
+    }
+    let list = v["sub_title_list"].as_array();
+    let pick = |kind: i64| -> Vec<String> {
+        list.into_iter().flatten().filter(|x| x["data_type"].as_i64() == Some(kind)).map(|x| str_of(&x["content"])).collect()
+    };
+    let rec = [str_of(&v["rec_text_item"]["RecommendText"]), str_of(&v["rec_text"])].into_iter().find(|s| !s.is_empty()).unwrap_or_default();
+    Some(json!({
+        "id": id,
+        "title": title,
+        "cover": str_of(&v["cover"]),
+        "episodeCount": episodes,
+        "vertical": v["vertical"].as_bool().unwrap_or(true),
+        "score": str_of(&v["score"]),
+        "subTitle": str_of(&v["sub_title"]),
+        "categories": categories(v),
+        "kind": pick(32).first().cloned().unwrap_or_default(),
+        "actors": pick(23),
+        "heat": rec,
+        "intro": str_of(&v["video_desc"]),
+        "copyright": str_of(&v["copyright"]),
+        "firstVideoId": str_of(&v["vid"]),
+    }))
+}
+
+/// 一个格子里的 video_data 可能是数组也可能是对象
+fn cell_items(cells: &Value) -> Vec<Value> {
+    cells
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| match &c["video_data"] {
+            Value::Array(a) => a.first().and_then(summary),
+            v @ Value::Object(_) => summary(v),
+            _ => None,
+        })
+        .collect()
+}
+
+/// 短剧榜单。content 是大类（all、真人剧 human 等），board 是子榜（空取默认）；
+/// 翻页带上一页给的 offset、session 和已展示的剧（服务端据此去重）
+pub async fn rank(content: &str, board: &str, offset: u64, session: &str, seen: &[String]) -> R<Value> {
+    let content = if content.is_empty() { "all" } else { content };
+    let offset_s = offset.to_string();
+    let change = if offset > 0 { "2" } else { "1" };
+    let mut q = pairs_of(&[("cell_id", RANK_CELL), ("tab_type", "26"), ("selected_items", content)]);
+    if !board.is_empty() {
+        q.push(("sub_selected_items", board.to_string()));
+    }
+    q.extend(pairs_of(&[
+        ("offset", &offset_s),
+        ("limit", "0"),
+        ("client_req_type", "2"),
+        ("client_template", "2"),
+        ("unlimited_selector_change_type", change),
+    ]));
+    if !seen.is_empty() {
+        q.push(("filter_ids", seen.join(",")));
+    }
+    if !session.is_empty() {
+        q.push(("session_id", session.to_string()));
+    }
+    let payload = api_json(&device(false).await?, PATH_RANK, &q, None).await?;
+    check_code(&payload, "榜单")?;
+    parse_rank(&payload)
+}
+
+fn parse_rank(payload: &Value) -> R<Value> {
+    let data = &payload["data"];
+    let view = &data["cell_view"];
+    let contents: Vec<Value> = view["cell_selector"]["outer_row"]["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|it| {
+            let boards: Vec<Value> = it["sub_cell_selector"]["outer_row"]["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|b| json!({"id": str_of(&b["selector_item_id"]), "name": str_of(&b["show_name"]), "selected": truthy(&b["is_selected"])}))
+                .collect();
+            json!({"id": str_of(&it["selector_item_id"]), "name": str_of(&it["show_name"]), "selected": truthy(&it["is_selected"]), "boards": boards})
+        })
+        .collect();
+    let next = data["next_offset"].as_u64().or_else(|| view["next_offset"].as_u64()).unwrap_or(0);
+    let session = [str_of(&data["session_id"]), str_of(&view["session_id"])].into_iter().find(|s| !s.is_empty()).unwrap_or_default();
+    Ok(json!({
+        "contents": contents,
+        "items": cell_items(&view["cell_data"]),
+        "hasMore": truthy(&data["has_more"]) || truthy(&view["has_more"]),
+        "nextOffset": next,
+        "session": session,
+    }))
+}
+
+/// 搜短剧（综合分栏）
+pub async fn search(query: &str, offset: u64) -> R<Value> {
+    let query = query.trim();
+    if query.is_empty() {
+        return Err("请输入要搜的短剧".into());
+    }
+    let offset_s = offset.to_string();
+    let q = pairs_of(&[
+        ("query", query),
+        ("tab_type", "11"),
+        ("count", "20"),
+        ("offset", &offset_s),
+        ("use_correct", "true"),
+        ("bookshelf_search_plan", "4"),
+        ("search_source", "1"),
+        ("tab_name", "feed"),
+        ("bookstore_tab", "16"),
+        ("user_is_login", "0"),
+    ]);
+    let payload = api_json(&device(false).await?, PATH_SEARCH, &q, None).await?;
+    check_code(&payload, "搜索")?;
+    parse_search(&payload)
+}
+
+fn parse_search(payload: &Value) -> R<Value> {
+    let tab = payload["search_tabs"].as_array().and_then(|a| a.iter().find(|t| t["tab_type"].as_i64() == Some(11))).cloned().unwrap_or(Value::Null);
+    Ok(json!({
+        "items": cell_items(&tab["data"]),
+        "hasMore": truthy(&tab["has_more"]),
+        "nextOffset": tab["next_offset"].as_u64().unwrap_or(0),
+    }))
+}
+
+/// 剧集详情与全部分集
+pub async fn series(series_id: &str) -> R<Value> {
+    if series_id.is_empty() || !series_id.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("剧集 id 无效".into());
+    }
+    let body = json!({
+        "series_id": series_id,
+        "biz_param": {
+            "caller_scene": "single_col", "detail_page_version": 0, "from_video_id": "",
+            "need_all_video_definition": false, "need_mp4_align": false, "source": 4, "video_id_type": 1,
+        },
+    });
+    let payload = api_json(&device(false).await?, PATH_SERIES, &[], Some(&body)).await?;
+    check_code(&payload, "剧集详情")?;
+    parse_series(&payload)
+}
+
+fn parse_series(payload: &Value) -> R<Value> {
+    let v = &payload["data"]["video_data"];
+    let id = [str_of(&v["series_id_str"]), str_of(&v["series_id"])].into_iter().find(|s| !s.is_empty()).unwrap_or_default();
+    let title = str_of(&v["series_title"]);
+    if id.is_empty() || title.is_empty() {
+        return Err("红果剧集详情缺少 id 或标题".into());
+    }
+    let mut episodes: Vec<Value> = v["video_list"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| !str_of(&e["vid"]).is_empty())
+        .map(|e| {
+            let cover = [str_of(&e["episode_cover"]), str_of(&e["cover"])].into_iter().find(|s| !s.is_empty()).unwrap_or_default();
+            json!({
+                "videoId": str_of(&e["vid"]),
+                "index": e["vid_index"].as_i64().unwrap_or(0),
+                "duration": e["duration"].as_i64().unwrap_or(0),
+                "vertical": e["vertical"].as_bool().unwrap_or(true),
+                "cover": cover,
+                "disabled": truthy(&e["disable_play"]),
+            })
+        })
+        .collect();
+    episodes.sort_by_key(|e| e["index"].as_i64());
+    let subtitles: Vec<String> = v["series_sub_title_list"].as_array().into_iter().flatten().map(str_of).filter(|s| !s.is_empty()).collect();
+    Ok(json!({
+        "id": id,
+        "title": title,
+        "intro": str_of(&v["series_intro"]),
+        "cover": str_of(&v["series_cover"]),
+        "episodeCount": v["episode_cnt"].as_i64().unwrap_or(episodes.len() as i64),
+        // 1 完结，其余按连载算
+        "finished": v["series_status"].as_i64() == Some(1),
+        "subTitles": subtitles,
+        "categories": categories(v),
+        "playCount": v["series_play_cnt"].as_i64().unwrap_or(0),
+        "followCount": v["followed_cnt"].as_i64().unwrap_or(0),
+        "color": str_of(&v["series_color_hex"]),
+        "episodes": episodes,
     }))
 }
 
@@ -809,6 +1032,74 @@ async fn respond(req: &tauri::http::Request<Vec<u8>>) -> R<HttpResponse> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn drama(id: &str, title: &str, episodes: i64) -> Value {
+        json!({
+            "series_id": id, "title": title, "episode_cnt": episodes, "vertical": false, "cover": "c", "vid": "9",
+            "score": "8.4", "copyright": "某影视", "video_desc": "简介",
+            "category_schema": r#"[{"category_id":1,"name":"爱情"},{"category_id":2,"name":"现代"}]"#,
+            "sub_title_list": [{"content": "真人剧", "data_type": 32}, {"content": "爱情", "data_type": 3}, {"content": "甲", "data_type": 23}, {"content": "乙", "data_type": 23}],
+            "rec_text_item": {"RecommendText": "993万推荐"},
+        })
+    }
+
+    #[test]
+    fn 解析榜单() {
+        let payload = json!({"code": 0, "data": {"has_more": true, "next_offset": 10, "session_id": "s1", "cell_view": {
+            "cell_selector": {"outer_row": {"items": [
+                {"selector_item_id": "all", "show_name": "全部", "is_selected": true, "sub_cell_selector": {"outer_row": {"items": [
+                    {"selector_item_id": "ranklist_hot_sc", "show_name": "推荐榜", "is_selected": true}]}}},
+                {"selector_item_id": "human", "show_name": "真人剧", "is_selected": false},
+            ]}},
+            "cell_data": [{"video_data": [drama("1", "心野", 73)]}, {"video_data": [drama("2", "", 5)]}, {"video_data": []}],
+        }}});
+        let v = parse_rank(&payload).unwrap();
+        assert_eq!(v["contents"][0]["boards"][0]["id"], "ranklist_hot_sc");
+        assert_eq!(v["contents"][1]["selected"], false);
+        assert_eq!(v["items"].as_array().unwrap().len(), 1, "没有标题的剧要跳过");
+        let it = &v["items"][0];
+        assert_eq!((it["title"].as_str(), it["kind"].as_str(), it["heat"].as_str()), (Some("心野"), Some("真人剧"), Some("993万推荐")));
+        assert_eq!(it["actors"], json!(["甲", "乙"]));
+        assert_eq!(it["categories"], json!(["爱情", "现代"]));
+        assert_eq!(it["vertical"], false);
+        assert_eq!((v["hasMore"].as_bool(), v["nextOffset"].as_u64(), v["session"].as_str()), (Some(true), Some(10), Some("s1")));
+    }
+
+    #[test]
+    fn 解析搜索只取综合分栏() {
+        let payload = json!({"code": 0, "search_tabs": [
+            {"tab_type": 29, "data": [{"video_data": [drama("8", "别的分栏", 3)]}]},
+            {"tab_type": 11, "has_more": true, "next_offset": 6, "data": [
+                {"show_type": 369, "video_data": [drama("1", "新婚腻爱", 97)]},
+                {"show_type": 532, "video_data": {"series_id": "2", "title": "推广语"}},
+                {"show_type": 369, "video_data": drama("3", "对象形态", 20)},
+            ]},
+        ]});
+        let v = parse_search(&payload).unwrap();
+        let titles: Vec<_> = v["items"].as_array().unwrap().iter().map(|i| i["title"].as_str().unwrap()).collect();
+        assert_eq!(titles, ["新婚腻爱", "对象形态"]);
+        assert_eq!((v["hasMore"].as_bool(), v["nextOffset"].as_u64()), (Some(true), Some(6)));
+    }
+
+    #[test]
+    fn 解析剧集详情() {
+        let payload = json!({"code": 0, "data": {"video_data": {
+            "series_id_str": "7616287945137327166", "series_title": "别惹她", "series_intro": "简介", "series_cover": "c",
+            "episode_cnt": 3, "series_status": 1, "series_sub_title_list": ["全3集", ""], "series_color_hex": "#301818",
+            "category_schema": r#"[{"name":"爱情"}]"#,
+            "video_list": [
+                {"vid": "b", "vid_index": 2, "duration": 90, "vertical": true, "cover": "c2"},
+                {"vid": "a", "vid_index": 1, "duration": 166, "vertical": true, "episode_cover": "e1", "cover": "c1"},
+                {"vid": "", "vid_index": 3},
+            ],
+        }}});
+        let v = parse_series(&payload).unwrap();
+        let eps = v["episodes"].as_array().unwrap();
+        assert_eq!(eps.iter().map(|e| e["videoId"].as_str().unwrap()).collect::<Vec<_>>(), ["a", "b"]);
+        assert_eq!(eps[0]["cover"], "e1");
+        assert_eq!((v["finished"].as_bool(), v["subTitles"].clone()), (Some(true), json!(["全3集"])));
+        assert!(parse_series(&json!({"code": 0, "data": {"video_data": {}}})).is_err());
+    }
 
     #[test]
     fn 解析弹幕段() {
