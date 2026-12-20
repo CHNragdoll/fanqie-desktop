@@ -79,7 +79,26 @@ struct State {
     device: Option<Device>,
     key: Option<Vec<u8>>,
     key_version: Value,
+    /// 上次取到正文以来连续注册了几台设备；匿名设备连续取一阵就会被作废，
+    /// 所以只限制连续失败，取到正文就清零，否则长时间阅读会把整个进程锁死
     devices_made: u32,
+}
+
+impl State {
+    /// 设备作废后要不要注册新设备：别的任务已经换过就直接复用
+    fn need_new_device(&self, failed_device_id: &str) -> R<bool> {
+        if self.device.as_ref().is_some_and(|d| d.device_id != failed_device_id) {
+            return Ok(false);
+        }
+        if self.devices_made >= MAX_DEVICES {
+            return Err("APP 接口持续返回空响应，设备注册次数已达上限".into());
+        }
+        Ok(true)
+    }
+
+    fn content_ok(&mut self) {
+        self.devices_made = 0;
+    }
 }
 
 #[derive(Clone)]
@@ -553,10 +572,10 @@ impl AppApi {
         }
     }
 
-    async fn recover_device(&self) -> R<()> {
+    async fn recover_device(&self, failed_device_id: &str) -> R<()> {
         let mut st = self.state.lock().await;
-        if st.devices_made >= MAX_DEVICES {
-            return Err("APP 接口持续返回空响应，设备注册次数已达上限".into());
+        if !st.need_new_device(failed_device_id)? {
+            return Ok(());
         }
         let d = Self::register_device(&mut st).await?;
         st.device = Some(d);
@@ -600,12 +619,11 @@ impl AppApi {
 
     /// 逐章取正文。批量接口 reader/batch_full 自 2026-12 起对所有设备都返回 code 110；
     /// 单章接口 reader/full/v 自 2026-12-11 起只认新版签名（appsign），旧签名返回 200 空包
-    async fn fetch_batch(&self, item_ids: &[String], book_id: &str) -> R<HashMap<String, String>> {
-        let rd = self.ready().await?;
+    async fn fetch_batch(&self, rd: &Ready, item_ids: &[String], book_id: &str) -> R<HashMap<String, String>> {
         let mut result = HashMap::new();
         let mut invalid = 0;
         for item_id in item_ids {
-            let got = match self.fetch_one(&rd, item_id, book_id).await {
+            let got = match self.fetch_one(rd, item_id, book_id).await {
                 Ok(g) => g,
                 // 设备作废要交给上层恢复；已经拿到的先带回去，没拿到的下一轮再取
                 Err(e) if result.is_empty() || e.contains("作废") => return Err(e),
@@ -705,19 +723,23 @@ impl AppApi {
                 if n > 0 {
                     self.throttle().await;
                 }
-                let got = match self.fetch_batch(batch, book_id).await {
+                let rd = self.ready().await?;
+                let got = match self.fetch_batch(&rd, batch, book_id).await {
                     Ok(g) => g,
                     // 设备被作废：实测立即重新注册就能用，不必先等
                     Err(e) if e.contains("作废") => {
-                        self.recover_device().await?;
-                        self.fetch_batch(batch, book_id).await?
+                        self.recover_device(&rd.device.device_id).await?;
+                        self.fetch_batch(&self.ready().await?, batch, book_id).await?
                     }
                     Err(e) if e.contains("密钥失效") => {
                         self.reset_key().await?;
-                        self.fetch_batch(batch, book_id).await?
+                        self.fetch_batch(&self.ready().await?, batch, book_id).await?
                     }
                     Err(e) => return Err(e),
                 };
+                if !got.is_empty() {
+                    self.state.lock().await.content_ok();
+                }
                 for id in batch {
                     if !got.contains_key(id) {
                         still_missing.push(id.clone());
@@ -1146,6 +1168,31 @@ mod tests {
         assert!(comment_data(json!({"code":103006})).unwrap_err().contains("登录"));
         let empty = json!({"data_list":[]});
         assert_eq!(comment_data(json!({"code":0,"data":empty})).unwrap(), empty);
+    }
+
+    fn state_with(device_id: &str, devices_made: u32) -> State {
+        State {
+            device: Some(Device { device_id: device_id.into(), ..Default::default() }),
+            devices_made,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn 取到正文后设备恢复次数清零() {
+        // 长时间阅读会陆续换掉几台被作废的设备，只要中间取到过正文就不该锁死
+        let mut st = state_with("1", MAX_DEVICES);
+        assert!(st.need_new_device("1").is_err());
+        st.content_ok();
+        assert_eq!(st.need_new_device("1"), Ok(true));
+    }
+
+    #[test]
+    fn 别的任务已换过设备就直接复用() {
+        // 阅读和预取同时撞上旧设备作废，只该注册一台新设备
+        let st = state_with("2", 1);
+        assert_eq!(st.need_new_device("1"), Ok(false));
+        assert_eq!(st.need_new_device("2"), Ok(true));
     }
 
     fn comment(user_id: &str, creator_id: Value) -> Value {
